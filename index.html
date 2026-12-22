@@ -3,700 +3,1309 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MICASC File Register &amp; Label Generator</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons CDN -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- SheetJS (xlsx) CDN for real Excel Import/Export -->
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        navy: {
-                            800: '#1e293b',
-                            900: '#0f172a'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <title>File Register &amp; Label Generator</title>
+    <!-- Deferred SheetJS for real Excel (.xlsx) Import & Export without blocking page load -->
+    <script defer src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
     <style>
-        /* Official document typography for table, labels & print output */
-        .font-official {
-            font-family: "Cambria", Georgia, 'Times New Roman', serif;
+        /* ==================== RESET & BASE TOKENS ==================== */
+        :root {
+            --navy-950: #0b1220;
+            --navy-900: #0f172a;
+            --navy-800: #1e293b;
+            --slate-700: #334155;
+            --slate-600: #475569;
+            --slate-500: #64748b;
+            --slate-400: #94a3b8;
+            --slate-300: #cbd5e1;
+            --slate-200: #e2e8f0;
+            --slate-100: #f1f5f9;
+            --slate-50: #f8fafc;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-soft: #eff6ff;
+            --success: #059669;
+            --success-hover: #047857;
+            --danger: #dc2626;
+            --danger-hover: #b91c1c;
+            --danger-soft: #fef2f2;
+            --amber: #d97706;
+            --amber-soft: #fffbeb;
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+            --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+            --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.14);
         }
 
-        /* Smooth scrollbars */
-        ::-webkit-scrollbar {
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--slate-100);
+            color: var(--navy-800);
+            line-height: 1.45;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .font-official {
+            font-family: "Cambria", Georgia, "Times New Roman", serif;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ==================== TOP HEADER & NAV ==================== */
+        .app-header {
+            background: var(--navy-900);
+            color: #ffffff;
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: var(--shadow-md);
+        }
+
+        .header-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 12px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            line-height: 1.2;
+        }
+
+        .brand p {
+            margin: 2px 0 0 0;
+            font-size: 0.72rem;
+            color: var(--slate-300);
+        }
+
+        .nav-tabs {
+            display: flex;
+            align-items: center;
+            background: var(--navy-800);
+            padding: 4px;
+            border-radius: 11px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            gap: 4px;
+        }
+
+        .nav-tab {
+            appearance: none;
+            border: none;
+            background: transparent;
+            color: var(--slate-300);
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: background 0.15s ease, color 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .nav-tab:hover {
+            color: #ffffff;
+        }
+
+        .nav-tab.active {
+            background: var(--primary);
+            color: #ffffff;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+        }
+
+        .badge-count {
+            background: rgba(16, 185, 129, 0.2);
+            color: #6ee7b7;
+            border: 1px solid rgba(110, 231, 183, 0.35);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 1px 7px;
+            border-radius: 999px;
+        }
+
+        /* ==================== MAIN CONTAINER ==================== */
+        .app-main {
+            flex: 1 0 auto;
+            width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid var(--slate-200);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            background: var(--slate-50);
+            border-bottom: 1px solid var(--slate-200);
+            padding: 14px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .card-title {
+            margin: 0;
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--navy-900);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        /* ==================== LIVE PREVIEW BANNER ==================== */
+        .preview-banner {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--navy-900);
+            color: #ffffff;
+            padding: 8px 14px;
+            border-radius: var(--radius-md);
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        .preview-dot {
             width: 8px;
             height: 8px;
+            border-radius: 50%;
+            background: #34d399;
+            flex-shrink: 0;
         }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
+
+        .preview-label {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--slate-400);
+            font-weight: 700;
+            flex-shrink: 0;
         }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
+
+        .preview-value {
+            font-family: "Cambria", Georgia, "Times New Roman", serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #fde68a;
+            white-space: nowrap;
+            user-select: all;
+        }
+
+        /* ==================== FORM CONTROLS ==================== */
+        .form-grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        .form-grid-12 {
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .col-span-4 { grid-column: span 4; }
+        .col-span-8 { grid-column: span 8; }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .field-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--slate-600);
+            margin-bottom: 5px;
+        }
+
+        .req {
+            color: var(--danger);
+        }
+
+        .input, .select {
+            width: 100%;
+            padding: 9px 12px;
+            font-size: 0.88rem;
+            font-family: inherit;
+            color: var(--navy-900);
+            background: var(--slate-50);
+            border: 1px solid var(--slate-300);
+            border-radius: var(--radius-md);
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        }
+
+        .input:focus, .select:focus {
+            background: #ffffff;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        .input.is-invalid, .select.is-invalid {
+            border-color: var(--danger);
+            background: var(--danger-soft);
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+        }
+
+        .input-mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .input-upper {
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .inline-error {
+            display: none;
+            margin-top: 4px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: var(--danger);
+        }
+
+        .inline-error.visible {
+            display: block;
+        }
+
+        .form-footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-top: 14px;
+            border-top: 1px solid var(--slate-100);
+        }
+
+        .format-hint {
+            font-size: 0.75rem;
+            color: var(--slate-500);
+            margin: 0;
+        }
+
+        .format-hint code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-weight: 600;
+            color: var(--slate-700);
+            background: var(--slate-100);
+            padding: 2px 6px;
             border-radius: 4px;
         }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
+
+        /* ==================== BUTTONS ==================== */
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
         }
 
-        /* Toast animation */
-        @keyframes toastSlideIn {
-            from { transform: translateY(14px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-        .toast-item {
-            animation: toastSlideIn 0.22s ease-out forwards;
+        .btn {
+            appearance: none;
+            border: 1px solid transparent;
+            border-radius: var(--radius-md);
+            padding: 9px 16px;
+            font-size: 0.83rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.06s ease;
+            white-space: nowrap;
         }
 
-        /* NovaJet 01 Full Sheet Preview (210mm x 288mm printable area on 210mm x 297mm A4) */
-        .novajet-sheet-wrapper {
-            width: 210mm;
-            min-height: 288mm;
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn-sm {
+            padding: 6px 11px;
+            font-size: 0.76rem;
+            border-radius: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #ffffff;
+            box-shadow: var(--shadow-sm);
+        }
+        .btn-primary:hover { background: var(--primary-hover); }
+
+        .btn-success {
+            background: var(--success);
+            color: #ffffff;
+            box-shadow: var(--shadow-sm);
+        }
+        .btn-success:hover { background: var(--success-hover); }
+
+        .btn-secondary {
+            background: var(--slate-100);
+            color: var(--slate-700);
+            border-color: var(--slate-200);
+        }
+        .btn-secondary:hover { background: var(--slate-200); }
+
+        .btn-outline {
             background: #ffffff;
-            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
-            margin: 0 auto 24px auto;
-            padding: 4.5mm 4mm;
-            box-sizing: border-box;
-            page-break-after: always;
-            break-after: page;
+            color: var(--primary);
+            border-color: #bfdbfe;
         }
-        .novajet-sheet-wrapper:last-child {
-            page-break-after: auto;
-            break-after: auto;
+        .btn-outline:hover { background: var(--primary-soft); }
+
+        .btn-danger {
+            background: var(--danger);
+            color: #ffffff;
+        }
+        .btn-danger:hover { background: var(--danger-hover); }
+
+        .btn-dark-ghost {
+            background: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            padding: 4px 9px;
+            font-size: 0.72rem;
+            border-radius: 6px;
+        }
+        .btn-dark-ghost:hover { background: var(--primary); }
+
+        .icon-btn {
+            appearance: none;
+            border: none;
+            background: transparent;
+            color: var(--slate-500);
+            padding: 6px;
+            border-radius: 7px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .icon-btn:hover { background: var(--slate-100); color: var(--navy-900); }
+        .icon-btn.copy:hover { background: var(--primary-soft); color: var(--primary); }
+        .icon-btn.edit:hover { background: var(--amber-soft); color: var(--amber); }
+        .icon-btn.del:hover { background: var(--danger-soft); color: var(--danger); }
+
+        /* ==================== TABLE TOOLBAR & REGISTER TABLE ==================== */
+        .toolbar {
+            padding: 14px 20px;
+            background: var(--slate-50);
+            border-bottom: 1px solid var(--slate-200);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
         }
 
-        .novajet-grid,
+        .search-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            flex: 1 1 320px;
+            max-width: 560px;
+        }
+
+        .search-wrap {
+            position: relative;
+            flex: 1 1 220px;
+        }
+
+        .search-wrap svg {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--slate-400);
+            pointer-events: none;
+        }
+
+        .search-wrap .input {
+            padding-left: 34px;
+            background: #ffffff;
+        }
+
+        .filter-select {
+            width: 160px;
+            background: #ffffff;
+        }
+
+        .sub-bar {
+            padding: 8px 20px;
+            background: #f0f6ff;
+            border-bottom: 1px solid var(--slate-200);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.76rem;
+            color: var(--slate-600);
+        }
+
+        .link-btn {
+            background: none;
+            border: none;
+            padding: 0;
+            font: inherit;
+            font-weight: 600;
+            color: var(--primary);
+            cursor: pointer;
+        }
+        .link-btn:hover { text-decoration: underline; }
+        .link-btn.muted { color: var(--slate-600); font-weight: 500; }
+
+        .table-scroll {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .register-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .register-table thead th {
+            background: #1d4ed8;
+            color: #ffffff;
+            font-family: "Cambria", Georgia, "Times New Roman", serif;
+            font-size: 0.88rem;
+            font-weight: 700;
+            padding: 11px 12px;
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+            white-space: nowrap;
+        }
+
+        .register-table thead th:last-child {
+            border-right: none;
+            font-family: inherit;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            text-align: center;
+        }
+
+        .register-table tbody td {
+            font-family: "Cambria", Georgia, "Times New Roman", serif;
+            font-size: 0.96rem;
+            color: #0f172a;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--slate-200);
+            border-right: 1px solid var(--slate-200);
+            vertical-align: middle;
+        }
+
+        .register-table tbody td:last-child {
+            border-right: none;
+            font-family: inherit;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .register-table tbody tr:nth-child(odd) {
+            background: #f8fafc;
+        }
+
+        .register-table tbody tr:hover {
+            background: #eff6ff;
+        }
+
+        .td-center { text-align: center; }
+        .td-fileno { font-weight: 700; white-space: nowrap; }
+        .td-section { font-weight: 700; text-align: center; white-space: nowrap; }
+        .td-subject { min-width: 240px; line-height: 1.35; }
+
+        .checkbox {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--primary);
+            cursor: pointer;
+            vertical-align: middle;
+        }
+
+        .empty-state {
+            padding: 44px 20px;
+            text-align: center;
+            color: var(--slate-500);
+        }
+        .empty-state strong {
+            display: block;
+            color: var(--navy-800);
+            font-size: 0.95rem;
+            margin-bottom: 4px;
+        }
+
+        /* ==================== PRINT STUDIO CONTROLS ==================== */
+        .studio-controls {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--slate-100);
+            align-items: start;
+        }
+
+        .toggle-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            padding-top: 4px;
+        }
+
+        .check-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--slate-700);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .radio-pill-group {
+            display: inline-flex;
+            background: var(--slate-100);
+            padding: 3px;
+            border-radius: 9px;
+            border: 1px solid var(--slate-200);
+            width: 100%;
+        }
+
+        .radio-pill {
+            flex: 1;
+            text-align: center;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 7px 10px;
+            border-radius: 7px;
+            border: none;
+            background: transparent;
+            color: var(--slate-600);
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .radio-pill.active {
+            background: #ffffff;
+            color: var(--primary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .print-tip {
+            background: var(--slate-50);
+            border: 1px solid var(--slate-200);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            font-size: 0.76rem;
+            color: var(--slate-600);
+            line-height: 1.45;
+        }
+
+        /* ==================== NOVAJET 01 (210 x 288 mm) LABEL SHEET ==================== */
+        .preview-stage {
+            width: 100%;
+            overflow-x: auto;
+            padding-bottom: 24px;
+        }
+
         .label-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            background: #ffffff;
+            padding: 4.5mm 4mm;
+            margin: 0 auto 22px auto;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--slate-200);
+        }
+
+        .label-grid {
             width: 100%;
             display: grid;
-            grid-template-columns: repeat(var(--cols, 1), 1fr);
+            grid-template-columns: 1fr;
             gap: 2mm;
             align-content: start;
-            box-sizing: border-box;
         }
 
-        .sticky-label-cell {
+        .label-grid.cols-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 2.5mm;
+        }
+
+        .label-cut-box {
             width: 100%;
-            display: block;
-            padding: 1.5mm;
-            box-sizing: border-box;
-            overflow: hidden;
-            word-break: break-word;
+            padding: 1.2mm;
             background: #ffffff;
-            page-break-inside: avoid;
             break-inside: avoid;
+            page-break-inside: avoid;
         }
 
-        .sticky-label-cell.with-cutline {
+        .label-cut-box.with-cutline {
             border: 1px dashed #64748b;
         }
 
-        /* Government-Office Style 3-Row Label Card */
-        .gov-label-card,
-        .label-card {
+        /* Government-Office Double-Border 3-Row Label */
+        .gov-label {
             width: 100%;
-            border: 2.5px double #0f172a;
+            border: 1.5px solid #000000;
+            outline: 1px solid #000000;
+            outline-offset: -3.5px;
+            padding: 3px;
             background: #ffffff;
-            box-sizing: border-box;
-            overflow: hidden;
-            font-family: "Cambria", Georgia, 'Times New Roman', serif;
+            font-family: "Cambria", Georgia, "Times New Roman", serif;
             color: #000000;
-            page-break-inside: avoid;
-            break-inside: avoid;
         }
 
-        .gov-label-header {
+        .gov-header-strip {
             background: #0f172a;
             color: #ffffff;
             text-align: center;
             font-weight: 700;
+            font-size: 8.5pt;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            padding: 1.2mm 3mm;
-            line-height: 1.15;
-            border-bottom: 1.5px solid #0f172a;
+            padding: 3px 6px;
+            border-bottom: 1.5px solid #000000;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
 
-        .gov-label-table {
+        .gov-table {
             width: 100%;
             border-collapse: collapse;
             table-layout: fixed;
-            margin: 0;
-            padding: 0;
+            font-family: "Cambria", Georgia, "Times New Roman", serif;
+            color: #000000;
         }
 
-        .gov-label-table td {
-            padding: 3px 8px;
+        .gov-table td {
             border-bottom: 1px solid #334155;
+            padding: 4px 8px;
             vertical-align: middle;
-            line-height: 1.2;
-            word-break: break-word;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
         }
 
-        .gov-label-table tr:last-child td {
+        .gov-table tr:last-child td {
             border-bottom: none;
             vertical-align: top;
         }
 
-        .gov-label-table tr.gov-label-row-highlight td {
-            background-color: #e2e8f0;
-            border-bottom: 1.5px solid #0f172a;
-            padding: 4px 8px;
+        .gov-row-fileno td {
+            background-color: #e8edf3;
+            border-bottom: 1.5px solid #000000;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
 
-        .gov-label-key {
+        .gov-key {
             width: 24mm;
             font-weight: 700;
-            color: #0f172a;
+            font-size: 11pt;
+            color: #000000;
             white-space: nowrap;
         }
 
-        .gov-label-val {
+        .gov-val-fileno {
+            font-size: 15.5pt;
+            font-weight: 700;
             color: #000000;
-            word-break: break-word;
+            line-height: 1.18;
         }
 
-        /* Exact Print Styling for NovaJet 01 (Full A4 Width Fix) */
+        .gov-val-section {
+            font-size: 11.5pt;
+            font-weight: 700;
+            color: #000000;
+            line-height: 1.18;
+        }
+
+        .gov-val-subject {
+            font-size: 10.5pt;
+            font-weight: 400;
+            color: #000000;
+            line-height: 1.24;
+        }
+
+        /* Preset density refinements */
+        .preset-1x10 .gov-table td { padding: 2.5px 7px; }
+        .preset-1x10 .gov-key { font-size: 10pt; width: 22mm; }
+        .preset-1x10 .gov-val-fileno { font-size: 13.5pt; }
+        .preset-1x10 .gov-val-section { font-size: 10.5pt; }
+        .preset-1x10 .gov-val-subject { font-size: 9.5pt; }
+
+        .preset-1x6 .gov-table td { padding: 6px 9px; }
+        .preset-1x6 .gov-val-fileno { font-size: 16pt; }
+
+        .preset-2col .gov-table td { padding: 3px 6px; }
+        .preset-2col .gov-key { width: 17mm; font-size: 9pt; }
+        .preset-2col .gov-val-fileno { font-size: 10.5pt; }
+        .preset-2col .gov-val-section { font-size: 9.5pt; }
+        .preset-2col .gov-val-subject { font-size: 8.8pt; }
+
+        /* ==================== FOOTER ==================== */
+        .app-footer {
+            background: #ffffff;
+            border-top: 1px solid var(--slate-200);
+            padding: 14px 20px;
+            font-size: 0.78rem;
+            color: var(--slate-500);
+        }
+
+        .footer-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .footer-link {
+            color: var(--primary);
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .footer-link:hover { text-decoration: underline; }
+
+        /* ==================== MODAL & TOASTS ==================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(15, 23, 42, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-box {
+            background: #ffffff;
+            border-radius: var(--radius-lg);
+            max-width: 400px;
+            width: 100%;
+            padding: 22px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--slate-200);
+        }
+
+        .modal-box h3 {
+            margin: 0 0 8px 0;
+            font-size: 1rem;
+            color: var(--navy-900);
+        }
+
+        .modal-box p {
+            margin: 0 0 18px 0;
+            font-size: 0.86rem;
+            color: var(--slate-600);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 60;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .toast {
+            pointer-events: auto;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #ffffff;
+            box-shadow: var(--shadow-md);
+            animation: toastIn 0.18s ease-out;
+        }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.info { background: var(--primary); }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ==================== RESPONSIVE BREAKPOINTS ==================== */
+        @media (max-width: 900px) {
+            .form-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .form-grid-12 { grid-template-columns: 1fr; }
+            .col-span-4, .col-span-8 { grid-column: span 1; }
+            .studio-controls { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 600px) {
+            .app-main { padding: 12px; }
+            .card-body, .card-header, .toolbar { padding: 14px; }
+            .form-grid-4 { grid-template-columns: 1fr; }
+            .nav-tabs { width: 100%; }
+            .nav-tab { flex: 1; justify-content: center; padding: 8px 8px; font-size: 0.76rem; }
+        }
+
+        /* ==================== STRICT FULL-WIDTH A4 PRINT STYLES ==================== */
         @media print {
             @page {
                 size: A4 portrait;
                 margin: 4.5mm 4mm;
             }
+
             html, body {
                 width: 100% !important;
-                height: auto !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                background: #fff !important;
-            }
-            .no-print,
-            header,
-            footer,
-            nav {
-                display: none !important;
-            }
-            #printOnlyContainer {
-                display: block !important;
-                position: static !important;
-                width: 100% !important;
-                max-width: none !important;
-                min-width: 0 !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                border: none !important;
-                box-shadow: none !important;
-                transform: none !important;
-            }
-            #printOnlyContainer .novajet-sheet-wrapper {
-                display: block !important;
-                position: static !important;
-                width: 100% !important;
-                max-width: none !important;
-                min-width: 0 !important;
-                min-height: 0 !important;
-                height: auto !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                border: none !important;
-                box-shadow: none !important;
-                transform: none !important;
-                page-break-after: always !important;
-                break-after: page !important;
-            }
-            #printOnlyContainer .novajet-sheet-wrapper:last-child {
-                page-break-after: auto !important;
-                break-after: auto !important;
-            }
-            #printOnlyContainer .novajet-grid,
-            #printOnlyContainer .label-sheet {
-                width: 100% !important;
                 max-width: none !important;
                 margin: 0 !important;
                 padding: 0 !important;
-                box-shadow: none !important;
-                border: none !important;
-                display: grid !important;
-                gap: 2mm !important;
-                grid-template-columns: repeat(var(--cols, 1), 1fr) !important;
-            }
-            .sticky-label-cell {
-                width: 100% !important;
-                box-sizing: border-box !important;
-                page-break-inside: avoid !important;
-                break-inside: avoid !important;
-            }
-            .sticky-label-cell.with-cutline {
-                border: 0.75pt dashed #64748b !important;
-            }
-            .gov-label-card,
-            .label-card {
-                width: 100% !important;
-                box-sizing: border-box !important;
-                page-break-inside: avoid !important;
-                break-inside: avoid !important;
-            }
-            .gov-label-table {
-                width: 100% !important;
-                border-collapse: collapse !important;
-                table-layout: fixed !important;
-            }
-            .gov-label-key {
-                width: 24mm !important;
-            }
-            .gov-label-table tr.gov-label-row-highlight td {
-                background: #e2e8f0 !important;
+                background: #ffffff !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
-                font-size: 16pt !important;
-                font-weight: 700 !important;
             }
-            .gov-label-table tr:last-child td {
-                padding: 3px 8px !important;
+
+            header, nav, footer, .no-print, .toast-container, .modal-backdrop {
+                display: none !important;
+            }
+
+            #printArea {
+                display: block !important;
+                width: 100% !important;
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+            }
+
+            #printArea .label-sheet {
+                width: 100% !important;
+                max-width: none !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                box-shadow: none !important;
+                page-break-after: always;
+                break-after: page;
+            }
+
+            #printArea .label-sheet:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
+
+            #printArea .label-grid,
+            #printArea .label-cut-box,
+            #printArea .gov-label {
+                width: 100% !important;
+                max-width: none !important;
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+                box-shadow: none !important;
+            }
+
+            #printArea .label-cut-box {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+
+            #printArea .label-cut-box.with-cutline {
+                border: 0.75pt dashed #64748b !important;
             }
         }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+<body>
 
     <!-- ==================== HEADER (Hidden on Print) ==================== -->
-    <header class="no-print bg-navy-900 text-white shadow-lg sticky top-0 z-30 border-b border-indigo-900/50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row items-center justify-between gap-3">
-            <div class="flex items-center space-x-3 w-full md:w-auto justify-between md:justify-start">
-                <div class="flex items-center space-x-3">
-                    <div class="bg-indigo-600 p-2 rounded-xl shadow-inner">
-                        <i data-lucide="folder-kanban" class="w-6 h-6 text-white"></i>
-                    </div>
-                    <div>
-                        <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">MICASC File Register &amp; Label Generator</h1>
-                        <p class="text-[11px] text-slate-300">Official College File Numbering, Excel Register &amp; NovaJet 01 Sticky Label Studio</p>
-                    </div>
+    <header class="app-header no-print">
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1>File Register &amp; Label Generator</h1>
+                    <p>Official File Numbering, Excel Register &amp; NovaJet 01 (210&times;288mm) Label Studio</p>
                 </div>
             </div>
 
-            <!-- Navigation Tabs -->
-            <div class="flex items-center bg-navy-800/90 p-1 rounded-xl border border-slate-700/70 w-full md:w-auto justify-center">
-                <button type="button" id="tabRegisterBtn"
-                    class="flex-1 md:flex-none flex items-center justify-center space-x-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow-sm">
-                    <i data-lucide="table-2" class="w-4 h-4"></i>
-                    <span>File Register &amp; Generator</span>
+            <nav class="nav-tabs" aria-label="Main views">
+                <button type="button" id="tabRegisterBtn" class="nav-tab active">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="4" x2="9" y2="20"/>
+                    </svg>
+                    <span>Register &amp; Generator</span>
                 </button>
-                <button type="button" id="tabLabelsBtn"
-                    class="flex-1 md:flex-none flex items-center justify-center space-x-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white">
-                    <i data-lucide="printer" class="w-4 h-4"></i>
-                    <span>Print Labels (NovaJet 210×288mm)</span>
-                    <span id="selectedLabelCountBadge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">0</span>
+                <button type="button" id="tabLabelsBtn" class="nav-tab">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+                    </svg>
+                    <span>Print Labels</span>
+                    <span id="navSelectedBadge" class="badge-count">0</span>
                 </button>
-            </div>
+            </nav>
         </div>
     </header>
 
     <!-- ==================== MAIN CONTENT (Hidden on Print) ==================== -->
-    <main class="no-print flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <main class="app-main no-print">
 
-        <!-- ========== TAB 1: FILE REGISTER & GENERATOR ========== -->
-        <div id="registerView" class="space-y-6">
+        <!-- ==================== TAB 1: REGISTER & GENERATOR ==================== -->
+        <div id="registerView">
 
-            <!-- Top Stats -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between">
-                    <div>
-                        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Files</p>
-                        <p id="statTotalFiles" class="text-2xl font-bold text-slate-900 mt-0.5">0</p>
-                    </div>
-                    <div class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
-                        <i data-lucide="files" class="w-5 h-5"></i>
-                    </div>
-                </div>
-                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between">
-                    <div>
-                        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Next Serial No.</p>
-                        <p id="statNextSerial" class="text-2xl font-bold text-indigo-700 font-mono mt-0.5">10001</p>
-                    </div>
-                    <div class="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
-                        <i data-lucide="hash" class="w-5 h-5"></i>
-                    </div>
-                </div>
-                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between">
-                    <div>
-                        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Selected for Print</p>
-                        <p id="statSelectedCount" class="text-2xl font-bold text-emerald-600 mt-0.5">0</p>
-                    </div>
-                    <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl">
-                        <i data-lucide="check-square" class="w-5 h-5"></i>
-                    </div>
-                </div>
-                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between">
-                    <div>
-                        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Active Sections</p>
-                        <p id="statSectionsCount" class="text-2xl font-bold text-slate-900 mt-0.5">0</p>
-                    </div>
-                    <div class="p-2.5 bg-amber-50 text-amber-600 rounded-xl">
-                        <i data-lucide="layers" class="w-5 h-5"></i>
-                    </div>
-                </div>
-            </div>
+            <!-- Generator Form Card -->
+            <section class="card">
+                <div class="card-header">
+                    <h2 id="formHeading" class="card-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        <span>Generate New File Number</span>
+                    </h2>
 
-            <!-- Form Card -->
-            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="bg-slate-50 border-b border-slate-200 px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div class="flex items-center space-x-2">
-                        <i data-lucide="file-plus-2" class="w-5 h-5 text-indigo-600"></i>
-                        <h2 id="formHeading" class="text-base font-bold text-slate-800">Generate New File Number</h2>
-                    </div>
-
-                    <!-- Live File Number Preview Banner -->
-                    <div class="flex items-center space-x-2 bg-navy-900 text-white px-3.5 py-2 rounded-xl shadow-inner max-w-full overflow-x-auto">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-                        <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold shrink-0">Live Preview:</span>
-                        <span id="livePreviewText" class="font-official font-bold text-sm sm:text-base tracking-wide text-amber-200 whitespace-nowrap select-all">
-                            MICASC/10006/S1/Short Title/2026
-                        </span>
+                    <div class="preview-banner">
+                        <span class="preview-dot"></span>
+                        <span class="preview-label">Preview</span>
+                        <span id="livePreviewText" class="preview-value">MICASC/10006/S1/Short Title/2026</span>
+                        <button type="button" id="copyPreviewBtn" class="btn btn-dark-ghost" title="Copy File Number">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                            <span>Copy</span>
+                        </button>
                     </div>
                 </div>
 
-                <form id="fileEntryForm" class="p-5 sm:p-6 space-y-5">
-                    <input type="hidden" id="editingId" value="">
+                <div class="card-body">
+                    <form id="fileEntryForm" novalidate>
+                        <input type="hidden" id="editingId" value="">
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <!-- College Code -->
-                        <div>
-                            <label for="collegeCode" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
-                                College Code <span class="text-red-500">*</span>
-                            </label>
-                            <input type="text" id="collegeCode" value="MICASC" required placeholder="e.g., MICASC"
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                        <div class="form-grid-4">
+                            <div class="field-group">
+                                <label for="collegeCode" class="field-label">College / Office Code <span class="req">*</span></label>
+                                <input type="text" id="collegeCode" class="input input-upper" value="MICASC" placeholder="e.g., MICASC" autocomplete="off">
+                                <span id="errCollegeCode" class="inline-error">Please enter a college/office code.</span>
+                            </div>
+
+                            <div class="field-group">
+                                <label for="serialNumber" class="field-label">5-Digit Serial No. <span class="req">*</span></label>
+                                <input type="text" id="serialNumber" class="input input-mono" value="10001" placeholder="e.g., 10006" autocomplete="off">
+                                <span id="errSerialNumber" class="inline-error">Please enter a serial number.</span>
+                            </div>
+
+                            <div class="field-group">
+                                <label for="sectionSelect" class="field-label">Section <span class="req">*</span></label>
+                                <select id="sectionSelect" class="select">
+                                    <option value="A1">A1</option>
+                                    <option value="A2">A2</option>
+                                    <option value="A3">A3</option>
+                                    <option value="S1" selected>S1</option>
+                                    <option value="S2">S2</option>
+                                    <option value="S3">S3</option>
+                                    <option value="B1">B1</option>
+                                    <option value="C1">C1</option>
+                                    <option value="CUSTOM">Custom...</option>
+                                </select>
+                                <input type="text" id="customSection" class="input hidden" style="margin-top:6px;" placeholder="Enter custom section" autocomplete="off">
+                                <span id="errSection" class="inline-error">Please enter a custom section name.</span>
+                            </div>
+
+                            <div class="field-group">
+                                <label for="fileYear" class="field-label">Year <span class="req">*</span></label>
+                                <input type="text" id="fileYear" class="input" value="2026" placeholder="e.g., 2026" autocomplete="off">
+                                <span id="errFileYear" class="inline-error">Please enter a year.</span>
+                            </div>
                         </div>
 
-                        <!-- Serial Number -->
-                        <div>
-                            <label for="serialNumber" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
-                                Serial No. (5-Digit) <span class="text-red-500">*</span>
-                            </label>
-                            <input type="text" id="serialNumber" value="10001" required placeholder="e.g., 10001"
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                        <div class="form-grid-12">
+                            <div class="field-group col-span-4">
+                                <label for="shortTitle" class="field-label">Short Title (for File No.) <span class="req">*</span></label>
+                                <input type="text" id="shortTitle" class="input" placeholder="e.g., CV Camp Posting, FYUGP, NSS" autocomplete="off">
+                                <span id="errShortTitle" class="inline-error">Short Title is required.</span>
+                            </div>
+
+                            <div class="field-group col-span-8">
+                                <label for="fullSubject" class="field-label">Full Subject (for Register Table &amp; Label) <span class="req">*</span></label>
+                                <input type="text" id="fullSubject" class="input" placeholder="e.g., Posting of Teachers to CV Camps" autocomplete="off">
+                                <span id="errFullSubject" class="inline-error">Full Subject is required.</span>
+                            </div>
                         </div>
 
-                        <!-- Section Dropdown -->
-                        <div>
-                            <label for="sectionSelect" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
-                                Section <span class="text-red-500">*</span>
-                            </label>
-                            <select id="sectionSelect"
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
-                                <option value="S1" selected>S1</option>
-                                <option value="S2">S2</option>
-                                <option value="S3">S3</option>
-                                <option value="A1">A1</option>
-                                <option value="A2">A2</option>
-                                <option value="A3">A3</option>
-                                <option value="B1">B1</option>
-                                <option value="C1">C1</option>
-                                <option value="Exam">Exam</option>
-                                <option value="IQAC">IQAC</option>
-                                <option value="NSS">NSS</option>
-                                <option value="Office">Office</option>
-                                <option value="CUSTOM">Custom...</option>
-                            </select>
-                            <input type="text" id="customSection" placeholder="Type custom section"
-                                class="hidden mt-2 w-full px-3.5 py-2 bg-indigo-50/60 border border-indigo-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                        <div class="form-footer">
+                            <p class="format-hint">Format: <code>CODE/SERIAL/SECTION/SHORT_TITLE/YEAR</code></p>
+                            <div class="btn-row">
+                                <button type="button" id="cancelEditBtn" class="btn btn-secondary hidden">Cancel Edit</button>
+                                <button type="button" id="clearFormBtn" class="btn btn-secondary">Clear Form</button>
+                                <button type="submit" id="submitBtn" class="btn btn-primary">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                                    </svg>
+                                    <span id="submitBtnText">Add to Register</span>
+                                </button>
+                            </div>
                         </div>
-
-                        <!-- Year -->
-                        <div>
-                            <label for="fileYear" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
-                                Year <span class="text-red-500">*</span>
-                            </label>
-                            <input type="text" id="fileYear" value="2026" required placeholder="e.g., 2026"
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                        <!-- Short Title -->
-                        <div class="lg:col-span-4">
-                            <label for="shortTitle" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
-                                Short Title (in File No.) <span class="text-red-500">*</span>
-                            </label>
-                            <input type="text" id="shortTitle" required placeholder="e.g., FYUGP, CV Camp Posting, NSS, IV & ST"
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
-                        </div>
-
-                        <!-- Full Subject -->
-                        <div class="lg:col-span-8">
-                            <label for="fullSubject" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
-                                Full Subject (for Register &amp; Label) <span class="text-red-500">*</span>
-                            </label>
-                            <input type="text" id="fullSubject" required placeholder="e.g., All Matters Related to Four Year Undergraduate Programme (FYUGP) – reg."
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
-                        </div>
-                    </div>
-
-                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-                        <p class="text-[11px] text-slate-500">
-                            Format: <span class="font-mono font-semibold text-slate-700">COLLEGE_CODE/SERIAL/SECTION/SHORT_TITLE/YEAR</span>
-                        </p>
-                        <div class="flex items-center space-x-2.5 w-full sm:w-auto justify-end">
-                            <button type="button" id="clearFormBtn"
-                                class="px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center space-x-1.5">
-                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                                <span>Clear Form</span>
-                            </button>
-                            <button type="submit" id="submitBtn"
-                                class="px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 rounded-xl shadow-sm hover:shadow transition flex items-center space-x-2">
-                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                                <span id="submitBtnText">Add to Register</span>
-                            </button>
-                        </div>
-                    </div>
-                </form>
+                    </form>
+                </div>
             </section>
 
             <!-- Register Table Card -->
-            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="p-4 sm:p-5 bg-slate-50 border-b border-slate-200 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
-                    <!-- Search & Filter -->
-                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-grow max-w-2xl">
-                        <div class="relative flex-grow">
-                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                            <input type="text" id="searchInput" placeholder="Search File Number, Section, or Subject..."
-                                class="w-full pl-10 pr-4 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+            <section class="card">
+                <div class="toolbar">
+                    <div class="search-group">
+                        <div class="search-wrap">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                            </svg>
+                            <input type="text" id="searchInput" class="input" placeholder="Search File Number, Section, or Subject...">
                         </div>
-                        <select id="sectionFilter"
-                            class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 transition sm:w-44">
+                        <select id="sectionFilter" class="select filter-select">
                             <option value="ALL">All Sections</option>
                         </select>
                     </div>
 
-                    <!-- Excel Import/Export & Actions -->
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="btn-row">
                         <input type="file" id="importExcelInput" accept=".xlsx,.xls,.csv" class="hidden">
-                        <button type="button" id="importExcelBtn"
-                            class="px-3.5 py-2 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold rounded-xl transition flex items-center space-x-1.5">
-                            <i data-lucide="upload" class="w-4 h-4"></i>
-                            <span>Import Excel (.xlsx)</span>
+                        <button type="button" id="importExcelBtn" class="btn btn-outline btn-sm">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                            <span>Import Excel (.xlsx/.csv)</span>
                         </button>
-
-                        <button type="button" id="exportExcelBtn"
-                            class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition flex items-center space-x-1.5">
-                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                            <span>Export Excel (.xlsx)</span>
+                        <button type="button" id="exportExcelBtn" class="btn btn-success btn-sm">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            <span>Download Excel (.xlsx)</span>
                         </button>
-
-                        <button type="button" id="clearAllBtn"
-                            class="px-3 py-2 bg-white hover:bg-red-50 text-red-600 border border-slate-300 hover:border-red-300 text-xs font-semibold rounded-xl transition flex items-center space-x-1.5"
-                            title="Clear All Records">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            <span>Clear All</span>
+                        <button type="button" id="printSelectedBtn" class="btn btn-primary btn-sm">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+                            </svg>
+                            <span id="printSelectedBtnText">Print Selected Labels (0)</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- Selection Helper Bar -->
-                <div class="px-5 py-2 bg-indigo-50/50 border-b border-slate-200 flex items-center justify-between text-xs text-slate-600">
-                    <div class="flex items-center space-x-3">
-                        <button type="button" id="selectAllBtn" class="text-indigo-700 hover:underline font-semibold">Select All</button>
-                        <span class="text-slate-300">|</span>
-                        <button type="button" id="deselectAllBtn" class="text-slate-600 hover:underline font-medium">Deselect All</button>
+                <div class="sub-bar">
+                    <div class="btn-row">
+                        <button type="button" id="selectAllBtn" class="link-btn">Select All</button>
+                        <span style="color:#cbd5e1;">|</span>
+                        <button type="button" id="deselectAllBtn" class="link-btn muted">Deselect All</button>
                     </div>
-                    <span id="tableShowingText" class="text-slate-500 font-medium">Showing 0 records</span>
+                    <span id="tableShowingText">Showing 0 records</span>
                 </div>
 
-                <!-- Official Cambria Register Table -->
-                <div class="overflow-x-auto">
-                    <table class="w-full border-collapse text-left">
+                <div class="table-scroll">
+                    <table class="register-table">
                         <thead>
-                            <tr class="bg-blue-700 text-white text-xs sm:text-[13px] font-official tracking-wide">
-                                <th class="py-3 px-3 w-10 text-center border-r border-blue-600/60">
-                                    <input type="checkbox" id="masterCheckbox" class="w-4 h-4 rounded border-white/40 text-indigo-600 focus:ring-0 cursor-pointer">
+                            <tr>
+                                <th style="width:42px; text-align:center;">
+                                    <input type="checkbox" id="masterCheckbox" class="checkbox" title="Select All Visible">
                                 </th>
-                                <th class="py-3 px-3 w-16 text-center border-r border-blue-600/60 whitespace-nowrap">Sl. No</th>
-                                <th class="py-3 px-4 border-r border-blue-600/60 whitespace-nowrap">File Number</th>
-                                <th class="py-3 px-3 w-24 text-center border-r border-blue-600/60 whitespace-nowrap">Section</th>
-                                <th class="py-3 px-4 border-r border-blue-600/60">Subject</th>
-                                <th class="py-3 px-4 w-32 text-center font-sans text-xs uppercase tracking-wider whitespace-nowrap">Actions</th>
+                                <th style="width:66px; text-align:center;">Sl. No</th>
+                                <th>File Number</th>
+                                <th style="width:86px; text-align:center;">Section</th>
+                                <th>Subject</th>
+                                <th style="width:124px;">Actions</th>
                             </tr>
                         </thead>
-                        <tbody id="registerTableBody" class="divide-y divide-slate-200 text-xs sm:text-[12pt] font-official text-slate-900">
-                            <!-- Rows injected by JS -->
-                        </tbody>
+                        <tbody id="registerTableBody"></tbody>
                     </table>
                 </div>
 
-                <!-- Empty State -->
-                <div id="emptyState" class="hidden py-14 px-4 text-center">
-                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-slate-100 text-slate-400 mb-3">
-                        <i data-lucide="folder-open" class="w-7 h-7"></i>
-                    </div>
-                    <h3 class="text-sm font-bold text-slate-700">No file records found</h3>
-                    <p class="text-xs text-slate-500 mt-1">Add a new file number above or import your existing Excel (.xlsx) file.</p>
+                <div id="emptyState" class="empty-state hidden">
+                    <strong>No file records found</strong>
+                    <span>Add a new file number above or import an existing Excel/CSV file.</span>
                 </div>
             </section>
         </div>
 
-        <!-- ========== TAB 2: PRINT STICKY LABELS (NovaJet 01) ========== -->
-        <div id="labelsView" class="hidden space-y-6">
-            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- ==================== TAB 2: PRINT LABELS STUDIO ==================== -->
+        <div id="labelsView" class="hidden">
+            <section class="card">
+                <div class="card-header">
                     <div>
-                        <h2 class="text-lg font-bold text-slate-900 flex items-center space-x-2">
-                            <i data-lucide="layout-grid" class="w-5 h-5 text-indigo-600"></i>
-                            <span>NovaJet 01 (210 × 288 mm) Sticky Label Print Studio</span>
-                        </h2>
-                        <p id="printSummaryText" class="text-xs text-slate-500 mt-0.5">
-                            Engineered for NovaJet 01 Full Sheet Self-Adhesive Label Paper (210 × 288 mm printable area on A4 210 × 297 mm with 4.5 mm top/bottom margins).
+                        <h2 class="card-title">NovaJet 01 (210 &times; 288 mm) Sticky Label Print Studio</h2>
+                        <p id="printSummaryText" style="margin:3px 0 0 0; font-size:0.78rem; color:var(--slate-500);">
+                            Full-width A4 layout (4.5 mm top/bottom, 4 mm left/right margins).
                         </p>
                     </div>
-
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <button type="button" id="backToRegisterBtn"
-                            class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold rounded-xl transition flex items-center space-x-1.5">
-                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                            <span>Back to Register</span>
-                        </button>
-                        <button type="button" id="printNowBtn"
-                            class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-md transition flex items-center space-x-2">
-                            <i data-lucide="printer" class="w-4 h-4"></i>
-                            <span>Print Labels</span>
+                    <div class="btn-row">
+                        <button type="button" id="backToRegisterBtn" class="btn btn-secondary">&larr; Back to Register</button>
+                        <button type="button" id="printNowBtn" class="btn btn-primary">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+                            </svg>
+                            <span>Print Labels (A4)</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- Controls Grid -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-3 border-t border-slate-100">
-                    <div>
-                        <label for="labelPresetSelect" class="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
-                            Cut-to-Size Grid Preset
-                        </label>
-                        <select id="labelPresetSelect"
-                            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                            <option value="1x8" selected>1 × 8 (Compact Stacked - 8 Labels/Sheet)</option>
-                            <option value="1x6">1 × 6 (Stacked - 6 Labels/Sheet)</option>
-                            <option value="1x10">1 × 10 (Ultra Compact - 10 Labels/Sheet)</option>
-                            <option value="1x1">1 × 1 (1 Full Sheet Label - 210 × 288 mm)</option>
-                            <option value="2x5">2 × 5 (10 Labels/Sheet - Medium File Cover)</option>
-                            <option value="2x6">2 × 6 (12 Labels/Sheet - Compact File Label)</option>
-                        </select>
-                    </div>
+                <div class="card-body">
+                    <div class="studio-controls">
+                        <div class="field-group">
+                            <label for="labelPresetSelect" class="field-label">Layout Preset</label>
+                            <select id="labelPresetSelect" class="select">
+                                <option value="auto" selected>Auto Compact Stacked (Max Fit / Page)</option>
+                                <option value="1x8">1 &times; 8 Stacked (8 Labels / Sheet)</option>
+                                <option value="1x6">1 &times; 6 Stacked (6 Labels / Sheet)</option>
+                                <option value="1x10">1 &times; 10 Ultra-Compact (10 Labels / Sheet)</option>
+                                <option value="2x5">2 &times; 5 Grid (10 Labels / Sheet)</option>
+                                <option value="2x6">2 &times; 6 Grid (12 Labels / Sheet)</option>
+                            </select>
 
-                    <div>
-                        <label for="printScopeSelect" class="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
-                            Entries to Print
-                        </label>
-                        <select id="printScopeSelect"
-                            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                            <option value="selected">Selected Entries Only</option>
-                            <option value="all" selected>All Entries</option>
-                        </select>
-                    </div>
+                            <div style="margin-top:12px;">
+                                <span class="field-label" style="display:block;">Label Source</span>
+                                <div class="radio-pill-group">
+                                    <button type="button" id="sourceSelectedBtn" class="radio-pill">Selected Files Only</button>
+                                    <button type="button" id="sourceAllBtn" class="radio-pill active">All Files in Register</button>
+                                </div>
+                            </div>
+                        </div>
 
-                    <div>
-                        <label for="labelFontSize" class="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
-                            Font Size: <span id="labelFontSizeVal" class="text-indigo-700 font-bold">100%</span>
-                        </label>
-                        <input type="range" id="labelFontSize" min="70" max="140" value="100" step="5"
-                            class="w-full accent-indigo-600 mt-2 cursor-pointer">
-                    </div>
+                        <div class="toggle-stack">
+                            <span class="field-label">Label Options</span>
+                            <label class="check-label">
+                                <input type="checkbox" id="toggleCutLinesCheck" class="checkbox" checked>
+                                <span>Show Dashed Cut Lines</span>
+                            </label>
+                            <label class="check-label">
+                                <input type="checkbox" id="toggleHeaderCheck" class="checkbox">
+                                <span>Show Optional Header Strip</span>
+                            </label>
+                        </div>
 
-                    <div class="flex flex-col justify-center space-y-1.5 pt-1">
-                        <label class="inline-flex items-center cursor-pointer select-none">
-                            <input type="checkbox" id="toggleCutLinesCheck" checked class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
-                            <span class="ml-2 text-xs font-medium text-slate-700">Show Dashed Cut Lines</span>
-                        </label>
-                        <label class="inline-flex items-center cursor-pointer select-none">
-                            <input type="checkbox" id="toggleSectionBadgeCheck" class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
-                            <span class="ml-2 text-xs font-medium text-slate-700">Show Section Badge</span>
-                        </label>
-                        <label class="inline-flex items-center cursor-pointer select-none">
-                            <input type="checkbox" id="toggleHeaderCheck" class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
-                            <span class="ml-2 text-xs font-medium text-slate-700">Show MICASC Header</span>
-                        </label>
+                        <div class="print-tip">
+                            <strong>Print Dialog Settings:</strong><br>
+                            Set <strong>Paper Size: A4</strong>, <strong>Scale: 100%</strong>, and enable <strong>Background graphics</strong> so the light-grey highlight band on <em>File No :</em> prints crisply across the full A4 width.
+                        </div>
                     </div>
                 </div>
             </section>
 
-            <!-- Live Preview Container -->
-            <div class="overflow-x-auto pb-6">
-                <div id="a4PreviewContainer" class="min-w-fit flex flex-col items-center"></div>
+            <!-- Live A4 Preview Stage -->
+            <div class="preview-stage">
+                <div id="labelPreviewContainer"></div>
             </div>
         </div>
     </main>
 
-    <!-- ==================== PRINT-ONLY CONTAINER ==================== -->
-    <div id="printOnlyContainer" class="hidden"></div>
+    <!-- ==================== PRINT-ONLY A4 CONTAINER ==================== -->
+    <div id="printArea" class="hidden"></div>
 
     <!-- ==================== FOOTER (Hidden on Print) ==================== -->
-    <footer class="no-print bg-white border-t border-slate-200 py-4 mt-auto">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
-            <p>MICASC File Register &amp; Label Generator &bull; Auto-saved locally</p>
-            <p>
+    <footer class="app-footer no-print">
+        <div class="footer-inner">
+            <span>File Register &amp; Label Generator</span>
+            <span>
                 Designed &amp; Developed by
-                <a href="https://in.linkedin.com/in/javidkarathodi" target="_blank" rel="noopener noreferrer"
-                    class="font-semibold text-indigo-600 hover:text-indigo-800 hover:underline transition">
-                    Javid Karathodi
-                </a>
-            </p>
+                <a href="https://in.linkedin.com/in/javidkarathodi" target="_blank" rel="noopener noreferrer" class="footer-link">Javid Karathodi</a>
+            </span>
         </div>
     </footer>
 
-    <!-- ==================== IMPORT MODE MODAL ==================== -->
-    <div id="importModal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex items-center space-x-3 text-indigo-600">
-                <div class="bg-indigo-100 p-2 rounded-full">
-                    <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <h3 class="text-base font-bold text-slate-900">Import Excel (.xlsx) Records</h3>
-                    <p id="importFileInfo" class="text-xs text-slate-500">Found 0 valid rows.</p>
-                </div>
-            </div>
-            <p class="text-sm text-slate-600">Would you like to append these rows to your current register or replace all existing records?</p>
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-2">
-                <button id="cancelImportBtn" type="button" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
-                <button id="importAppendBtn" type="button" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">Append to Existing</button>
-                <button id="importReplaceBtn" type="button" class="px-4 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-sm transition">Replace All</button>
-            </div>
+    <!-- ==================== MODAL (Delete / Import Choice) ==================== -->
+    <div id="appModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
+        <div class="modal-box">
+            <h3 id="modalTitle">Confirm Action</h3>
+            <p id="modalMessage">Are you sure?</p>
+            <div id="modalActions" class="modal-actions"></div>
         </div>
     </div>
 
-    <!-- ==================== CONFIRM MODAL ==================== -->
-    <div id="confirmModal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex items-center space-x-3 text-red-600">
-                <div class="bg-red-100 p-2 rounded-full">
-                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
-                </div>
-                <h3 id="confirmModalTitle" class="text-base font-bold text-slate-900">Confirm Action</h3>
-            </div>
-            <p id="confirmModalMessage" class="text-sm text-slate-600 leading-relaxed">Are you sure?</p>
-            <div class="flex items-center justify-end space-x-2 pt-2">
-                <button id="cancelConfirmBtn" type="button" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
-                <button id="proceedConfirmBtn" type="button" class="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-sm transition">Confirm</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== TOAST CONTAINER ==================== -->
-    <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <!-- ==================== TOASTS ==================== -->
+    <div id="toastContainer" class="toast-container no-print"></div>
 
     <!-- ==================== APPLICATION SCRIPT ==================== -->
     <script>
-        (function () {
-            const STORAGE_KEY = 'micasc_file_register_v3';
+        document.addEventListener('DOMContentLoaded', function () {
+            'use strict';
 
-            // Pre-loaded sample data (used only when localStorage is empty)
-            const INITIAL_RECORDS = [
+            const STORAGE_KEY = 'file_register_app_v5';
+
+            const SAMPLE_RECORDS = [
                 {
                     id: 'sample-1',
                     slNo: 1,
@@ -709,21 +1318,21 @@
                     slNo: 2,
                     fileNumber: 'MICASC/10002/S1/CV Camp Posting/2024',
                     section: 'S1',
-                    subject: 'Shortage of attendance – Application - Condonation order from university – reg.'
+                    subject: 'Shortage of attendance \u2013 Application - Condonation order from university \u2013 reg.'
                 },
                 {
                     id: 'sample-3',
                     slNo: 3,
                     fileNumber: 'MICASC/10003/A3/IV & ST/2024',
                     section: 'A3',
-                    subject: 'All Matters Related to Industrial Visit | Study Tour – reg.'
+                    subject: 'All Matters Related to Industrial Visit | Study Tour \u2013 reg.'
                 },
                 {
                     id: 'sample-4',
                     slNo: 4,
                     fileNumber: 'MICASC/10004/S1/FYUGP/2024',
                     section: 'S1',
-                    subject: 'All Matters Related to Four Year Undergraduate programme (FYUGP) – reg.'
+                    subject: 'All Matters Related to Four Year Undergraduate programme (FYUGP) \u2013 reg.'
                 },
                 {
                     id: 'sample-5',
@@ -734,23 +1343,18 @@
                 }
             ];
 
-            // App State
+            // State
             let records = [];
             let selectedIds = new Set();
-            let pendingImportRows = [];
-            let pendingConfirmFn = null;
+            let activeTab = 'register';
+            let labelSource = 'all'; // 'selected' | 'all'
 
-            // DOM Refs
+            // Cached DOM References
             const tabRegisterBtn = document.getElementById('tabRegisterBtn');
             const tabLabelsBtn = document.getElementById('tabLabelsBtn');
             const registerView = document.getElementById('registerView');
             const labelsView = document.getElementById('labelsView');
-            const selectedLabelCountBadge = document.getElementById('selectedLabelCountBadge');
-
-            const statTotalFiles = document.getElementById('statTotalFiles');
-            const statNextSerial = document.getElementById('statNextSerial');
-            const statSelectedCount = document.getElementById('statSelectedCount');
-            const statSectionsCount = document.getElementById('statSectionsCount');
+            const navSelectedBadge = document.getElementById('navSelectedBadge');
 
             const formHeading = document.getElementById('formHeading');
             const fileEntryForm = document.getElementById('fileEntryForm');
@@ -763,15 +1367,25 @@
             const shortTitleEl = document.getElementById('shortTitle');
             const fullSubjectEl = document.getElementById('fullSubject');
             const livePreviewText = document.getElementById('livePreviewText');
+            const copyPreviewBtn = document.getElementById('copyPreviewBtn');
             const clearFormBtn = document.getElementById('clearFormBtn');
+            const cancelEditBtn = document.getElementById('cancelEditBtn');
             const submitBtnText = document.getElementById('submitBtnText');
+
+            const errCollegeCode = document.getElementById('errCollegeCode');
+            const errSerialNumber = document.getElementById('errSerialNumber');
+            const errSection = document.getElementById('errSection');
+            const errFileYear = document.getElementById('errFileYear');
+            const errShortTitle = document.getElementById('errShortTitle');
+            const errFullSubject = document.getElementById('errFullSubject');
 
             const searchInput = document.getElementById('searchInput');
             const sectionFilter = document.getElementById('sectionFilter');
             const importExcelInput = document.getElementById('importExcelInput');
             const importExcelBtn = document.getElementById('importExcelBtn');
             const exportExcelBtn = document.getElementById('exportExcelBtn');
-            const clearAllBtn = document.getElementById('clearAllBtn');
+            const printSelectedBtn = document.getElementById('printSelectedBtn');
+            const printSelectedBtnText = document.getElementById('printSelectedBtnText');
             const selectAllBtn = document.getElementById('selectAllBtn');
             const deselectAllBtn = document.getElementById('deselectAllBtn');
             const masterCheckbox = document.getElementById('masterCheckbox');
@@ -779,66 +1393,47 @@
             const emptyState = document.getElementById('emptyState');
             const tableShowingText = document.getElementById('tableShowingText');
 
-            // Print Studio Refs
             const backToRegisterBtn = document.getElementById('backToRegisterBtn');
             const printNowBtn = document.getElementById('printNowBtn');
             const labelPresetSelect = document.getElementById('labelPresetSelect');
-            const printScopeSelect = document.getElementById('printScopeSelect');
-            const labelFontSize = document.getElementById('labelFontSize');
-            const labelFontSizeVal = document.getElementById('labelFontSizeVal');
+            const sourceSelectedBtn = document.getElementById('sourceSelectedBtn');
+            const sourceAllBtn = document.getElementById('sourceAllBtn');
             const toggleCutLinesCheck = document.getElementById('toggleCutLinesCheck');
             const toggleHeaderCheck = document.getElementById('toggleHeaderCheck');
             const printSummaryText = document.getElementById('printSummaryText');
-            const a4PreviewContainer = document.getElementById('a4PreviewContainer');
-            const printOnlyContainer = document.getElementById('printOnlyContainer');
+            const labelPreviewContainer = document.getElementById('labelPreviewContainer');
+            const printArea = document.getElementById('printArea');
 
-            // Modals
-            const importModal = document.getElementById('importModal');
-            const importFileInfo = document.getElementById('importFileInfo');
-            const cancelImportBtn = document.getElementById('cancelImportBtn');
-            const importAppendBtn = document.getElementById('importAppendBtn');
-            const importReplaceBtn = document.getElementById('importReplaceBtn');
+            const appModal = document.getElementById('appModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalMessage = document.getElementById('modalMessage');
+            const modalActions = document.getElementById('modalActions');
+            const toastContainer = document.getElementById('toastContainer');
 
-            const confirmModal = document.getElementById('confirmModal');
-            const confirmModalTitle = document.getElementById('confirmModalTitle');
-            const confirmModalMessage = document.getElementById('confirmModalMessage');
-            const cancelConfirmBtn = document.getElementById('cancelConfirmBtn');
-            const proceedConfirmBtn = document.getElementById('proceedConfirmBtn');
-
-            // Helpers
-            function escapeHtml(str) {
-                return String(str || '')
+            // ==================== UTILITIES ====================
+            function escapeHtml(value) {
+                return String(value == null ? '' : value)
                     .replace(/&/g, '&amp;')
                     .replace(/</g, '&lt;')
                     .replace(/>/g, '&gt;')
                     .replace(/"/g, '&quot;')
-                    .replace(/'/g, '&#039;');
+                    .replace(/'/g, '&#39;');
             }
 
-            function showToast(message, type = 'success') {
-                const container = document.getElementById('toastContainer');
-                const toast = document.createElement('div');
-                const colors = type === 'success'
-                    ? 'bg-navy-900 text-white border border-slate-700'
-                    : type === 'error'
-                    ? 'bg-red-600 text-white'
-                    : 'bg-indigo-600 text-white';
-                const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'x-circle' : 'info';
-
-                toast.className = `toast-item pointer-events-auto flex items-center space-x-2 px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium ${colors}`;
-                toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0 ${type === 'success' ? 'text-emerald-400' : ''}"></i><span>${escapeHtml(message)}</span>`;
-                container.appendChild(toast);
-                lucide.createIcons({ nodes: [toast] });
-
-                setTimeout(() => {
-                    toast.style.transition = 'opacity 0.2s, transform 0.2s';
-                    toast.style.opacity = '0';
-                    toast.style.transform = 'translateY(8px)';
-                    setTimeout(() => toast.remove(), 220);
-                }, 2600);
+            function showToast(message, type) {
+                const el = document.createElement('div');
+                el.className = 'toast ' + (type || 'success');
+                el.textContent = message;
+                toastContainer.appendChild(el);
+                setTimeout(function () {
+                    el.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+                    el.style.opacity = '0';
+                    el.style.transform = 'translateY(8px)';
+                    setTimeout(function () { el.remove(); }, 220);
+                }, 2500);
             }
 
-            function copyToClipboard(text) {
+            function copyText(text) {
                 const ta = document.createElement('textarea');
                 ta.value = text;
                 ta.style.position = 'fixed';
@@ -847,36 +1442,37 @@
                 ta.select();
                 try {
                     document.execCommand('copy');
-                    showToast('File number copied to clipboard!', 'success');
+                    showToast('Copied: ' + text, 'success');
                 } catch (e) {
-                    showToast('Failed to copy.', 'error');
+                    showToast('Copy failed. Please copy manually.', 'error');
                 }
                 document.body.removeChild(ta);
             }
 
-            function openConfirm(title, message, onConfirm) {
-                confirmModalTitle.textContent = title;
-                confirmModalMessage.textContent = message;
-                pendingConfirmFn = onConfirm;
-                confirmModal.classList.remove('hidden');
+            function openModal(title, message, buttons) {
+                modalTitle.textContent = title;
+                modalMessage.textContent = message;
+                modalActions.innerHTML = '';
+                buttons.forEach(function (cfg) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'btn btn-sm ' + (cfg.cls || 'btn-secondary');
+                    btn.textContent = cfg.label;
+                    btn.addEventListener('click', function () {
+                        appModal.classList.add('hidden');
+                        if (typeof cfg.onClick === 'function') cfg.onClick();
+                    });
+                    modalActions.appendChild(btn);
+                });
+                appModal.classList.remove('hidden');
             }
 
-            cancelConfirmBtn.addEventListener('click', () => {
-                confirmModal.classList.add('hidden');
-                pendingConfirmFn = null;
-            });
-            proceedConfirmBtn.addEventListener('click', () => {
-                if (typeof pendingConfirmFn === 'function') pendingConfirmFn();
-                confirmModal.classList.add('hidden');
-                pendingConfirmFn = null;
-            });
-
-            // Storage
+            // ==================== STORAGE (BULLETPROOF) ====================
             function saveRecords() {
                 try {
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
                 } catch (e) {
-                    showToast('LocalStorage full! Please export to Excel.', 'error');
+                    showToast('Browser storage unavailable. Please download Excel to save.', 'error');
                 }
             }
 
@@ -886,28 +1482,44 @@
                     if (raw) {
                         const parsed = JSON.parse(raw);
                         if (Array.isArray(parsed)) {
-                            records = parsed;
+                            records = parsed
+                                .filter(function (item) { return item && typeof item === 'object'; })
+                                .map(function (item, idx) {
+                                    return {
+                                        id: String(item.id || ('rec-' + idx + '-' + Date.now())),
+                                        slNo: idx + 1,
+                                        fileNumber: String(item.fileNumber || '').trim(),
+                                        section: String(item.section || 'S1').trim(),
+                                        subject: String(item.subject || '').trim()
+                                    };
+                                })
+                                .filter(function (item) { return item.fileNumber || item.subject; });
                             return;
                         }
                     }
                 } catch (e) {
-                    console.warn('Error loading localStorage:', e);
+                    // Corrupted storage ignored; fall back safely
                 }
-                records = JSON.parse(JSON.stringify(INITIAL_RECORDS));
+                records = SAMPLE_RECORDS.map(function (r) { return Object.assign({}, r); });
                 saveRecords();
             }
 
-            // Compute next 5-digit serial number from highest existing serial
+            function renumberRecords() {
+                for (let i = 0; i < records.length; i++) {
+                    records[i].slNo = i + 1;
+                }
+            }
+
             function getNextSerialNumber() {
-                let maxSerial = 10000;
-                records.forEach(r => {
-                    const parts = String(r.fileNumber || '').split('/');
+                let maxNum = 10000;
+                for (let i = 0; i < records.length; i++) {
+                    const parts = String(records[i].fileNumber || '').split('/');
                     if (parts.length >= 2) {
                         const n = parseInt(parts[1].trim(), 10);
-                        if (!isNaN(n) && n > maxSerial) maxSerial = n;
+                        if (!isNaN(n) && n > maxNum) maxNum = n;
                     }
-                });
-                return String(maxSerial + 1).padStart(5, '0');
+                }
+                return String(maxNum + 1).padStart(5, '0');
             }
 
             function parseFileNumber(fileNo) {
@@ -930,76 +1542,179 @@
                 };
             }
 
+            // ==================== FORM LOGIC ====================
+            function clearValidationErrors() {
+                [collegeCodeEl, serialNumberEl, customSectionEl, fileYearEl, shortTitleEl, fullSubjectEl].forEach(function (el) {
+                    el.classList.remove('is-invalid');
+                });
+                [errCollegeCode, errSerialNumber, errSection, errFileYear, errShortTitle, errFullSubject].forEach(function (el) {
+                    el.classList.remove('visible');
+                });
+            }
+
+            function setFieldError(inputEl, errEl) {
+                inputEl.classList.add('is-invalid');
+                errEl.classList.add('visible');
+                inputEl.focus();
+            }
+
             function getActiveSection() {
-                if (sectionSelectEl.value === 'CUSTOM') {
-                    return customSectionEl.value.trim() || 'S1';
-                }
-                return sectionSelectEl.value;
+                return sectionSelectEl.value === 'CUSTOM'
+                    ? customSectionEl.value.trim()
+                    : sectionSelectEl.value;
             }
 
             function updateLivePreview() {
                 const code = (collegeCodeEl.value.trim() || 'MICASC').toUpperCase();
                 const serial = serialNumberEl.value.trim() || getNextSerialNumber();
-                const sec = getActiveSection();
+                const sec = getActiveSection() || 'S1';
                 const title = shortTitleEl.value.trim() || 'Short Title';
                 const year = fileYearEl.value.trim() || '2026';
-                livePreviewText.textContent = `${code}/${serial}/${sec}/${title}/${year}`;
+                livePreviewText.textContent = code + '/' + serial + '/' + sec + '/' + title + '/' + year;
             }
 
-            function renumberSlNo() {
-                records.forEach((r, idx) => { r.slNo = idx + 1; });
-            }
-
-            function resetForm() {
+            function resetFormForNextEntry() {
                 editingIdEl.value = '';
-                formHeading.textContent = 'Generate New File Number';
+                formHeading.querySelector('span').textContent = 'Generate New File Number';
                 submitBtnText.textContent = 'Add to Register';
-                collegeCodeEl.value = 'MICASC';
+                cancelEditBtn.classList.add('hidden');
                 serialNumberEl.value = getNextSerialNumber();
+                shortTitleEl.value = '';
+                fullSubjectEl.value = '';
+                clearValidationErrors();
+                updateLivePreview();
+            }
+
+            function handleFormSubmit(e) {
+                if (e) e.preventDefault();
+                clearValidationErrors();
+
+                const code = collegeCodeEl.value.trim().toUpperCase();
+                const serial = serialNumberEl.value.trim();
+                const section = getActiveSection();
+                const year = fileYearEl.value.trim();
+                const title = shortTitleEl.value.trim();
+                const subject = fullSubjectEl.value.trim();
+
+                if (!code) { setFieldError(collegeCodeEl, errCollegeCode); return; }
+                if (!serial) { setFieldError(serialNumberEl, errSerialNumber); return; }
+                if (!section) { setFieldError(customSectionEl, errSection); return; }
+                if (!year) { setFieldError(fileYearEl, errFileYear); return; }
+                if (!title) { setFieldError(shortTitleEl, errShortTitle); return; }
+                if (!subject) { setFieldError(fullSubjectEl, errFullSubject); return; }
+
+                const fileNumber = code + '/' + serial + '/' + section + '/' + title + '/' + year;
+                const editId = editingIdEl.value;
+
+                if (editId) {
+                    const idx = records.findIndex(function (r) { return r.id === editId; });
+                    if (idx !== -1) {
+                        records[idx].fileNumber = fileNumber;
+                        records[idx].section = section;
+                        records[idx].subject = subject;
+                    }
+                    showToast('File entry updated successfully!', 'success');
+                } else {
+                    const newRec = {
+                        id: 'rec-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+                        slNo: records.length + 1,
+                        fileNumber: fileNumber,
+                        section: section,
+                        subject: subject
+                    };
+                    records.push(newRec);
+                    showToast('Added to Register: ' + fileNumber, 'success');
+                }
+
+                renumberRecords();
+                saveRecords();
+                renderTable();
+                resetFormForNextEntry();
+                shortTitleEl.focus();
+            }
+
+            fileEntryForm.addEventListener('submit', handleFormSubmit);
+
+            [collegeCodeEl, serialNumberEl, sectionSelectEl, customSectionEl, fileYearEl, shortTitleEl, fullSubjectEl].forEach(function (el) {
+                el.addEventListener('input', function () {
+                    el.classList.remove('is-invalid');
+                    if (el === collegeCodeEl) errCollegeCode.classList.remove('visible');
+                    if (el === serialNumberEl) errSerialNumber.classList.remove('visible');
+                    if (el === customSectionEl) errSection.classList.remove('visible');
+                    if (el === fileYearEl) errFileYear.classList.remove('visible');
+                    if (el === shortTitleEl) errShortTitle.classList.remove('visible');
+                    if (el === fullSubjectEl) errFullSubject.classList.remove('visible');
+                    updateLivePreview();
+                });
+            });
+
+            sectionSelectEl.addEventListener('change', function () {
+                if (sectionSelectEl.value === 'CUSTOM') {
+                    customSectionEl.classList.remove('hidden');
+                    customSectionEl.focus();
+                } else {
+                    customSectionEl.classList.add('hidden');
+                    customSectionEl.value = '';
+                    errSection.classList.remove('visible');
+                }
+                updateLivePreview();
+            });
+
+            copyPreviewBtn.addEventListener('click', function () {
+                copyText(livePreviewText.textContent.trim());
+            });
+
+            clearFormBtn.addEventListener('click', function () {
+                collegeCodeEl.value = 'MICASC';
                 sectionSelectEl.value = 'S1';
                 customSectionEl.classList.add('hidden');
                 customSectionEl.value = '';
                 fileYearEl.value = '2026';
-                shortTitleEl.value = '';
-                fullSubjectEl.value = '';
-                updateLivePreview();
+                resetFormForNextEntry();
+            });
+
+            cancelEditBtn.addEventListener('click', resetFormForNextEntry);
+
+            // ==================== REGISTER TABLE ====================
+            function updateSelectionUI() {
+                const count = selectedIds.size;
+                navSelectedBadge.textContent = count;
+                printSelectedBtnText.textContent = 'Print Selected Labels (' + count + ')';
             }
 
             function updateSectionFilterOptions() {
-                const current = sectionFilter.value;
-                const unique = Array.from(new Set(records.map(r => r.section).filter(Boolean))).sort();
-                sectionFilter.innerHTML = `<option value="ALL">All Sections (${unique.length})</option>` +
-                    unique.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-                if (unique.includes(current)) sectionFilter.value = current;
-                statSectionsCount.textContent = unique.length;
-            }
-
-            function updateStats() {
-                statTotalFiles.textContent = records.length;
-                statNextSerial.textContent = getNextSerialNumber();
-                statSelectedCount.textContent = selectedIds.size;
-                selectedLabelCountBadge.textContent = selectedIds.size;
+                const prev = sectionFilter.value;
+                const set = new Set();
+                for (let i = 0; i < records.length; i++) {
+                    if (records[i].section) set.add(records[i].section);
+                }
+                const list = Array.from(set).sort();
+                let html = '<option value="ALL">All Sections (' + list.length + ')</option>';
+                for (let i = 0; i < list.length; i++) {
+                    html += '<option value="' + escapeHtml(list[i]) + '">' + escapeHtml(list[i]) + '</option>';
+                }
+                sectionFilter.innerHTML = html;
+                if (set.has(prev)) sectionFilter.value = prev;
             }
 
             function getFilteredRecords() {
                 const q = searchInput.value.trim().toLowerCase();
                 const sec = sectionFilter.value;
-                return records.filter(r => {
-                    const matchSec = sec === 'ALL' || r.section === sec;
-                    const matchQ = !q ||
-                        String(r.fileNumber).toLowerCase().includes(q) ||
-                        String(r.section).toLowerCase().includes(q) ||
-                        String(r.subject).toLowerCase().includes(q);
-                    return matchSec && matchQ;
+                return records.filter(function (r) {
+                    if (sec !== 'ALL' && r.section !== sec) return false;
+                    if (!q) return true;
+                    return r.fileNumber.toLowerCase().includes(q) ||
+                           r.section.toLowerCase().includes(q) ||
+                           r.subject.toLowerCase().includes(q);
                 });
             }
 
             function renderTable() {
                 updateSectionFilterOptions();
-                updateStats();
+                updateSelectionUI();
 
                 const filtered = getFilteredRecords();
-                tableShowingText.textContent = `Showing ${filtered.length} of ${records.length} records`;
+                tableShowingText.textContent = 'Showing ' + filtered.length + ' of ' + records.length + ' records';
 
                 if (filtered.length === 0) {
                     registerTableBody.innerHTML = '';
@@ -1009,90 +1724,91 @@
                 }
 
                 emptyState.classList.add('hidden');
-                masterCheckbox.checked = filtered.every(r => selectedIds.has(r.id));
+                masterCheckbox.checked = filtered.every(function (r) { return selectedIds.has(r.id); });
 
-                registerTableBody.innerHTML = filtered.map((r, idx) => {
-                    const isChecked = selectedIds.has(r.id);
-                    const rowBg = idx % 2 === 0 ? 'bg-indigo-50/40' : 'bg-white';
-                    return `
-                        <tr class="${rowBg} hover:bg-indigo-50 transition">
-                            <td class="py-3 px-3 text-center border-r border-slate-200/80">
-                                <input type="checkbox" data-check-id="${escapeHtml(r.id)}" ${isChecked ? 'checked' : ''}
-                                    class="row-checkbox w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
-                            </td>
-                            <td class="py-3 px-3 text-center border-r border-slate-200/80 font-medium">${r.slNo}</td>
-                            <td class="py-3 px-4 border-r border-slate-200/80 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(r.fileNumber)}</td>
-                            <td class="py-3 px-3 text-center border-r border-slate-200/80 font-semibold whitespace-nowrap">${escapeHtml(r.section)}</td>
-                            <td class="py-3 px-4 border-r border-slate-200/80 leading-snug min-w-[240px]">${escapeHtml(r.subject)}</td>
-                            <td class="py-3 px-3 text-center whitespace-nowrap font-sans">
-                                <div class="inline-flex items-center space-x-1">
-                                    <button type="button" data-copy="${escapeHtml(r.fileNumber)}" title="Copy File Number"
-                                        class="btn-copy p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-100 rounded-lg transition">
-                                        <i data-lucide="copy" class="w-4 h-4"></i>
-                                    </button>
-                                    <button type="button" data-edit="${escapeHtml(r.id)}" title="Edit Entry"
-                                        class="btn-edit p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-100 rounded-lg transition">
-                                        <i data-lucide="pencil" class="w-4 h-4"></i>
-                                    </button>
-                                    <button type="button" data-delete="${escapeHtml(r.id)}" title="Delete Entry"
-                                        class="btn-delete p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-100 rounded-lg transition">
-                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    `;
-                }).join('');
-
-                lucide.createIcons({ nodes: [registerTableBody] });
-
-                registerTableBody.querySelectorAll('.row-checkbox').forEach(cb => {
-                    cb.addEventListener('change', () => {
-                        const id = cb.getAttribute('data-check-id');
-                        if (cb.checked) selectedIds.add(id);
-                        else selectedIds.delete(id);
-                        updateStats();
-                        const f = getFilteredRecords();
-                        masterCheckbox.checked = f.length > 0 && f.every(item => selectedIds.has(item.id));
-                    });
-                });
-
-                registerTableBody.querySelectorAll('.btn-copy').forEach(btn => {
-                    btn.addEventListener('click', () => copyToClipboard(btn.getAttribute('data-copy')));
-                });
-
-                registerTableBody.querySelectorAll('.btn-edit').forEach(btn => {
-                    btn.addEventListener('click', () => startEditRecord(btn.getAttribute('data-edit')));
-                });
-
-                registerTableBody.querySelectorAll('.btn-delete').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        const id = btn.getAttribute('data-delete');
-                        openConfirm(
-                            'Delete File Entry?',
-                            'This will permanently remove this entry from your register and re-number Sl. No.',
-                            () => {
-                                records = records.filter(r => r.id !== id);
-                                selectedIds.delete(id);
-                                renumberSlNo();
-                                saveRecords();
-                                renderTable();
-                                if (!editingIdEl.value) serialNumberEl.value = getNextSerialNumber();
-                                updateLivePreview();
-                                showToast('Entry deleted.', 'info');
-                            }
-                        );
-                    });
-                });
+                let rowsHtml = '';
+                for (let i = 0; i < filtered.length; i++) {
+                    const r = filtered[i];
+                    const checked = selectedIds.has(r.id) ? ' checked' : '';
+                    rowsHtml +=
+                        '<tr data-id="' + escapeHtml(r.id) + '">' +
+                            '<td class="td-center"><input type="checkbox" class="checkbox row-check" data-id="' + escapeHtml(r.id) + '"' + checked + '></td>' +
+                            '<td class="td-center">' + r.slNo + '</td>' +
+                            '<td class="td-fileno">' + escapeHtml(r.fileNumber) + '</td>' +
+                            '<td class="td-section">' + escapeHtml(r.section) + '</td>' +
+                            '<td class="td-subject">' + escapeHtml(r.subject) + '</td>' +
+                            '<td>' +
+                                '<button type="button" class="icon-btn copy" data-action="copy" data-val="' + escapeHtml(r.fileNumber) + '" title="Copy File No">' +
+                                    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
+                                '</button>' +
+                                '<button type="button" class="icon-btn edit" data-action="edit" data-id="' + escapeHtml(r.id) + '" title="Edit Entry">' +
+                                    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
+                                '</button>' +
+                                '<button type="button" class="icon-btn del" data-action="delete" data-id="' + escapeHtml(r.id) + '" title="Delete Entry">' +
+                                    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>' +
+                                '</button>' +
+                            '</td>' +
+                        '</tr>';
+                }
+                registerTableBody.innerHTML = rowsHtml;
             }
 
-            function startEditRecord(id) {
-                const rec = records.find(r => r.id === id);
+            // Event delegation on Register Table (fast, single listener)
+            registerTableBody.addEventListener('change', function (e) {
+                const cb = e.target.closest('.row-check');
+                if (!cb) return;
+                const id = cb.getAttribute('data-id');
+                if (cb.checked) selectedIds.add(id);
+                else selectedIds.delete(id);
+                updateSelectionUI();
+                const f = getFilteredRecords();
+                masterCheckbox.checked = f.length > 0 && f.every(function (item) { return selectedIds.has(item.id); });
+            });
+
+            registerTableBody.addEventListener('click', function (e) {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                const action = btn.getAttribute('data-action');
+                if (action === 'copy') {
+                    copyText(btn.getAttribute('data-val'));
+                } else if (action === 'edit') {
+                    startEdit(btn.getAttribute('data-id'));
+                } else if (action === 'delete') {
+                    const id = btn.getAttribute('data-id');
+                    openModal(
+                        'Delete File Entry?',
+                        'This will remove the entry from the register and re-number Sl. No.',
+                        [
+                            { label: 'Cancel', cls: 'btn-secondary' },
+                            {
+                                label: 'Delete',
+                                cls: 'btn-danger',
+                                onClick: function () {
+                                    records = records.filter(function (r) { return r.id !== id; });
+                                    selectedIds.delete(id);
+                                    renumberRecords();
+                                    saveRecords();
+                                    renderTable();
+                                    if (!editingIdEl.value) {
+                                        serialNumberEl.value = getNextSerialNumber();
+                                        updateLivePreview();
+                                    }
+                                    showToast('Entry deleted.', 'info');
+                                }
+                            }
+                        ]
+                    );
+                }
+            });
+
+            function startEdit(id) {
+                const rec = records.find(function (r) { return r.id === id; });
                 if (!rec) return;
                 const parsed = parseFileNumber(rec.fileNumber);
                 editingIdEl.value = rec.id;
-                formHeading.textContent = `Editing Sl. No ${rec.slNo}`;
+                formHeading.querySelector('span').textContent = 'Editing Entry (Sl. No ' + rec.slNo + ')';
                 submitBtnText.textContent = 'Update Entry';
+                cancelEditBtn.classList.remove('hidden');
 
                 collegeCodeEl.value = parsed.collegeCode;
                 serialNumberEl.value = parsed.serialNo;
@@ -1100,8 +1816,8 @@
                 shortTitleEl.value = parsed.shortTitle;
                 fullSubjectEl.value = rec.subject;
 
-                const opts = Array.from(sectionSelectEl.options).map(o => o.value);
-                if (opts.includes(rec.section)) {
+                const knownOptions = Array.from(sectionSelectEl.options).map(function (o) { return o.value; });
+                if (knownOptions.includes(rec.section)) {
                     sectionSelectEl.value = rec.section;
                     customSectionEl.classList.add('hidden');
                     customSectionEl.value = '';
@@ -1111,362 +1827,341 @@
                     customSectionEl.value = rec.section;
                 }
 
+                clearValidationErrors();
                 updateLivePreview();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             }
 
-            // Form Submit
-            fileEntryForm.addEventListener('submit', (e) => {
-                e.preventDefault();
-                const code = (collegeCodeEl.value.trim() || 'MICASC').toUpperCase();
-                const serial = serialNumberEl.value.trim();
-                const section = getActiveSection();
-                const year = fileYearEl.value.trim();
-                const title = shortTitleEl.value.trim();
-                const subject = fullSubjectEl.value.trim();
-
-                if (!serial || !title || !subject || !year) {
-                    showToast('Please fill all required fields.', 'error');
-                    return;
-                }
-
-                const fileNumber = `${code}/${serial}/${section}/${title}/${year}`;
-                const editingId = editingIdEl.value;
-
-                if (editingId) {
-                    const idx = records.findIndex(r => r.id === editingId);
-                    if (idx !== -1) {
-                        records[idx].fileNumber = fileNumber;
-                        records[idx].section = section;
-                        records[idx].subject = subject;
-                    }
-                    showToast(`Updated: ${fileNumber}`, 'success');
-                } else {
-                    records.push({
-                        id: 'rec-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
-                        slNo: records.length + 1,
-                        fileNumber,
-                        section,
-                        subject
-                    });
-                    showToast(`Added: ${fileNumber}`, 'success');
-                }
-
-                saveRecords();
-                renderTable();
-                resetForm();
-            });
-
-            [collegeCodeEl, serialNumberEl, sectionSelectEl, customSectionEl, fileYearEl, shortTitleEl].forEach(el => {
-                el.addEventListener('input', () => {
-                    if (el === sectionSelectEl) {
-                        if (sectionSelectEl.value === 'CUSTOM') {
-                            customSectionEl.classList.remove('hidden');
-                            customSectionEl.focus();
-                        } else {
-                            customSectionEl.classList.add('hidden');
-                        }
-                    }
-                    updateLivePreview();
-                });
-                el.addEventListener('change', updateLivePreview);
-            });
-
-            clearFormBtn.addEventListener('click', resetForm);
             searchInput.addEventListener('input', renderTable);
             sectionFilter.addEventListener('change', renderTable);
 
-            selectAllBtn.addEventListener('click', () => {
-                getFilteredRecords().forEach(r => selectedIds.add(r.id));
+            selectAllBtn.addEventListener('click', function () {
+                getFilteredRecords().forEach(function (r) { selectedIds.add(r.id); });
                 renderTable();
             });
-            deselectAllBtn.addEventListener('click', () => {
+
+            deselectAllBtn.addEventListener('click', function () {
                 selectedIds.clear();
                 renderTable();
             });
-            masterCheckbox.addEventListener('change', () => {
+
+            masterCheckbox.addEventListener('change', function () {
                 const filtered = getFilteredRecords();
-                if (masterCheckbox.checked) filtered.forEach(r => selectedIds.add(r.id));
-                else filtered.forEach(r => selectedIds.delete(r.id));
+                if (masterCheckbox.checked) {
+                    filtered.forEach(function (r) { selectedIds.add(r.id); });
+                } else {
+                    filtered.forEach(function (r) { selectedIds.delete(r.id); });
+                }
                 renderTable();
             });
 
-            clearAllBtn.addEventListener('click', () => {
-                if (records.length === 0) {
-                    showToast('Register is already empty.', 'info');
-                    return;
-                }
-                openConfirm(
-                    'Clear All Records?',
-                    'All entries in your register will be removed. Export to Excel (.xlsx) first if you need a backup.',
-                    () => {
-                        records = [];
-                        selectedIds.clear();
-                        saveRecords();
-                        renderTable();
-                        resetForm();
-                        showToast('All records cleared.', 'info');
-                    }
-                );
-            });
+            // ==================== EXCEL / CSV EXPORT ====================
+            function downloadCsvFallback() {
+                const lines = [['Sl. No', 'File Number', 'Section', 'Subject']];
+                records.forEach(function (r) {
+                    lines.push([r.slNo, r.fileNumber, r.section, r.subject]);
+                });
+                const csv = lines.map(function (row) {
+                    return row.map(function (cell) {
+                        return '"' + String(cell == null ? '' : cell).replace(/"/g, '""') + '"';
+                    }).join(',');
+                }).join('\r\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'File_Register_' + new Date().toISOString().slice(0, 10) + '.csv';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Exported as CSV (offline fallback).', 'info');
+            }
 
-            // ==================== EXCEL (.xlsx) EXPORT (SheetJS) ====================
-            exportExcelBtn.addEventListener('click', () => {
-                if (typeof XLSX === 'undefined') {
-                    showToast('Excel library not loaded. Check your internet connection.', 'error');
-                    return;
-                }
+            exportExcelBtn.addEventListener('click', function () {
                 if (records.length === 0) {
                     showToast('No records to export.', 'error');
                     return;
                 }
-
-                const data = [
-                    ['Sl. No', 'File Number', 'Section', 'Subject'],
-                    ...records.map(r => [r.slNo, r.fileNumber, r.section, r.subject])
-                ];
-
-                const ws = XLSX.utils.aoa_to_sheet(data);
-                ws['!cols'] = [
-                    { wch: 8 },
-                    { wch: 42 },
-                    { wch: 12 },
-                    { wch: 68 }
-                ];
-
-                const wb = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(wb, ws, 'File Register');
-                const dateStamp = new Date().toISOString().slice(0, 10);
-                XLSX.writeFile(wb, `MICASC_File_Register_${dateStamp}.xlsx`);
-                showToast('Excel (.xlsx) exported successfully!', 'success');
+                if (typeof XLSX === 'undefined') {
+                    downloadCsvFallback();
+                    return;
+                }
+                try {
+                    const aoa = [['Sl. No', 'File Number', 'Section', 'Subject']];
+                    records.forEach(function (r) {
+                        aoa.push([r.slNo, r.fileNumber, r.section, r.subject]);
+                    });
+                    const ws = XLSX.utils.aoa_to_sheet(aoa);
+                    ws['!cols'] = [{ wch: 8 }, { wch: 42 }, { wch: 12 }, { wch: 68 }];
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, 'File Register');
+                    XLSX.writeFile(wb, 'File_Register_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+                    showToast('Excel (.xlsx) downloaded!', 'success');
+                } catch (err) {
+                    downloadCsvFallback();
+                }
             });
 
-            // ==================== EXCEL (.xlsx) IMPORT (SheetJS) ====================
-            importExcelBtn.addEventListener('click', () => {
+            // ==================== EXCEL / CSV IMPORT ====================
+            importExcelBtn.addEventListener('click', function () {
                 importExcelInput.value = '';
                 importExcelInput.click();
             });
 
-            importExcelInput.addEventListener('change', (e) => {
+            function parseCsvLines(text) {
+                const rows = [];
+                let row = [], cell = '', inQuotes = false;
+                for (let i = 0; i < text.length; i++) {
+                    const ch = text[i];
+                    if (inQuotes) {
+                        if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+                        else if (ch === '"') { inQuotes = false; }
+                        else { cell += ch; }
+                    } else {
+                        if (ch === '"') { inQuotes = true; }
+                        else if (ch === ',') { row.push(cell); cell = ''; }
+                        else if (ch === '\n' || ch === '\r') {
+                            if (ch === '\r' && text[i + 1] === '\n') i++;
+                            row.push(cell);
+                            rows.push(row);
+                            row = [];
+                            cell = '';
+                        } else { cell += ch; }
+                    }
+                }
+                if (cell.length > 0 || row.length > 0) {
+                    row.push(cell);
+                    rows.push(row);
+                }
+                return rows;
+            }
+
+            importExcelInput.addEventListener('change', function (e) {
                 const file = e.target.files[0];
                 if (!file) return;
-                if (typeof XLSX === 'undefined') {
-                    showToast('Excel library not loaded. Check your internet connection.', 'error');
-                    return;
-                }
+                const isCsv = file.name.toLowerCase().endsWith('.csv');
+
+                const handleRows = function (rows) {
+                    if (!rows || rows.length === 0) {
+                        showToast('The selected file is empty.', 'error');
+                        return;
+                    }
+                    let startIdx = 0;
+                    const firstRowStr = rows[0].map(function (c) { return String(c || '').toLowerCase(); }).join(' ');
+                    if (firstRowStr.includes('file') || firstRowStr.includes('subject') || firstRowStr.includes('sl')) {
+                        startIdx = 1;
+                    }
+
+                    const imported = [];
+                    for (let i = startIdx; i < rows.length; i++) {
+                        const r = rows[i];
+                        const fileNo = String(r[1] != null ? r[1] : '').trim();
+                        const sec = String(r[2] != null ? r[2] : '').trim();
+                        const subj = String(r[3] != null ? r[3] : '').trim();
+                        if (fileNo || subj) {
+                            imported.push({
+                                id: 'imp-' + Date.now().toString(36) + '-' + i,
+                                slNo: imported.length + 1,
+                                fileNumber: fileNo || 'MICASC/10001/S1/Imported/2026',
+                                section: sec || 'S1',
+                                subject: subj
+                            });
+                        }
+                    }
+
+                    if (imported.length === 0) {
+                        showToast('No valid rows found. Expected columns: Sl. No, File Number, Section, Subject.', 'error');
+                        return;
+                    }
+
+                    openModal(
+                        'Import ' + imported.length + ' Record(s)',
+                        'Would you like to append these records to your current register or replace the existing register?',
+                        [
+                            { label: 'Cancel', cls: 'btn-secondary' },
+                            {
+                                label: 'Replace Existing',
+                                cls: 'btn-danger',
+                                onClick: function () {
+                                    records = imported;
+                                    selectedIds.clear();
+                                    renumberRecords();
+                                    saveRecords();
+                                    renderTable();
+                                    resetFormForNextEntry();
+                                    showToast('Replaced register with ' + imported.length + ' record(s).', 'success');
+                                }
+                            },
+                            {
+                                label: 'Append to Register',
+                                cls: 'btn-primary',
+                                onClick: function () {
+                                    records = records.concat(imported);
+                                    renumberRecords();
+                                    saveRecords();
+                                    renderTable();
+                                    resetFormForNextEntry();
+                                    showToast('Appended ' + imported.length + ' record(s).', 'success');
+                                }
+                            }
+                        ]
+                    );
+                };
 
                 const reader = new FileReader();
-                reader.onload = (evt) => {
-                    try {
-                        const data = new Uint8Array(evt.target.result);
-                        const wb = XLSX.read(data, { type: 'array' });
-                        const firstSheet = wb.Sheets[wb.SheetNames[0]];
-                        const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
-
-                        if (!rows || rows.length === 0) {
-                            showToast('The selected file is empty.', 'error');
-                            return;
-                        }
-
-                        let startIdx = 0;
-                        const headerStr = rows[0].map(c => String(c).toLowerCase()).join(' ');
-                        if (headerStr.includes('file') || headerStr.includes('subject') || headerStr.includes('sl')) {
-                            startIdx = 1;
-                        }
-
-                        const parsedRows = [];
-                        for (let i = startIdx; i < rows.length; i++) {
-                            const row = rows[i];
-                            const fileNumber = String(row[1] || '').trim();
-                            const section = String(row[2] || '').trim();
-                            const subject = String(row[3] || '').trim();
-                            if (fileNumber || subject) {
-                                parsedRows.push({
-                                    id: 'imp-' + Date.now().toString(36) + '-' + i,
-                                    slNo: parsedRows.length + 1,
-                                    fileNumber: fileNumber || 'MICASC/00000/S1/Imported/2026',
-                                    section: section || 'S1',
-                                    subject: subject || ''
-                                });
-                            }
-                        }
-
-                        if (parsedRows.length === 0) {
-                            showToast('No valid rows found. Columns should be: Sl. No, File Number, Section, Subject.', 'error');
-                            return;
-                        }
-
-                        pendingImportRows = parsedRows;
-                        importFileInfo.textContent = `Found ${parsedRows.length} valid row(s) in "${file.name}".`;
-                        importModal.classList.remove('hidden');
-                    } catch (err) {
-                        console.error(err);
-                        showToast('Failed to read Excel file.', 'error');
-                    }
-                };
-                reader.readAsArrayBuffer(file);
-            });
-
-            cancelImportBtn.addEventListener('click', () => {
-                importModal.classList.add('hidden');
-                pendingImportRows = [];
-            });
-
-            importAppendBtn.addEventListener('click', () => {
-                records = records.concat(pendingImportRows);
-                renumberSlNo();
-                saveRecords();
-                renderTable();
-                resetForm();
-                importModal.classList.add('hidden');
-                showToast(`Appended ${pendingImportRows.length} record(s). Serial auto-updated!`, 'success');
-                pendingImportRows = [];
-            });
-
-            importReplaceBtn.addEventListener('click', () => {
-                records = pendingImportRows.slice();
-                selectedIds.clear();
-                renumberSlNo();
-                saveRecords();
-                renderTable();
-                resetForm();
-                importModal.classList.add('hidden');
-                showToast(`Replaced register with ${pendingImportRows.length} record(s).`, 'success');
-                pendingImportRows = [];
-            });
-
-            // ==================== TABS & NOVAJET 01 LABEL STUDIO ====================
-            function showView(view) {
-                if (view === 'labels') {
-                    registerView.classList.add('hidden');
-                    labelsView.classList.remove('hidden');
-                    tabLabelsBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
-                    tabLabelsBtn.classList.remove('text-slate-300');
-                    tabRegisterBtn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
-                    tabRegisterBtn.classList.add('text-slate-300');
-                    if (selectedIds.size > 0) {
-                        printScopeSelect.value = 'selected';
-                    } else {
-                        printScopeSelect.value = 'all';
-                    }
-                    renderLabelsPreview();
+                if (isCsv && typeof XLSX === 'undefined') {
+                    reader.onload = function (evt) { handleRows(parseCsvLines(evt.target.result)); };
+                    reader.readAsText(file);
                 } else {
-                    labelsView.classList.add('hidden');
-                    registerView.classList.remove('hidden');
-                    tabRegisterBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
-                    tabRegisterBtn.classList.remove('text-slate-300');
-                    tabLabelsBtn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
-                    tabLabelsBtn.classList.add('text-slate-300');
+                    if (typeof XLSX === 'undefined') {
+                        showToast('Excel library is still loading or offline. Try a .csv file.', 'error');
+                        return;
+                    }
+                    reader.onload = function (evt) {
+                        try {
+                            const data = new Uint8Array(evt.target.result);
+                            const wb = XLSX.read(data, { type: 'array' });
+                            const ws = wb.Sheets[wb.SheetNames[0]];
+                            const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+                            handleRows(rows);
+                        } catch (err) {
+                            showToast('Could not read Excel file.', 'error');
+                        }
+                    };
+                    reader.readAsArrayBuffer(file);
+                }
+            });
+
+            // ==================== TABS & LAZY PRINT LABELS STUDIO ====================
+            function setLabelSource(src) {
+                labelSource = src;
+                sourceSelectedBtn.classList.toggle('active', src === 'selected');
+                sourceAllBtn.classList.toggle('active', src === 'all');
+                if (activeTab === 'labels') renderLabels();
+            }
+
+            function switchTab(tab) {
+                activeTab = tab;
+                const isLabels = tab === 'labels';
+                registerView.classList.toggle('hidden', isLabels);
+                labelsView.classList.toggle('hidden', !isLabels);
+                tabRegisterBtn.classList.toggle('active', !isLabels);
+                tabLabelsBtn.classList.toggle('active', isLabels);
+                if (isLabels) {
+                    if (selectedIds.size > 0 && labelSource !== 'selected') {
+                        setLabelSource('selected');
+                    } else {
+                        renderLabels();
+                    }
                 }
             }
 
-            tabRegisterBtn.addEventListener('click', () => showView('register'));
-            tabLabelsBtn.addEventListener('click', () => showView('labels'));
-            backToRegisterBtn.addEventListener('click', () => showView('register'));
+            tabRegisterBtn.addEventListener('click', function () { switchTab('register'); });
+            tabLabelsBtn.addEventListener('click', function () { switchTab('labels'); });
+            backToRegisterBtn.addEventListener('click', function () { switchTab('register'); });
+            printSelectedBtn.addEventListener('click', function () {
+                if (selectedIds.size > 0) setLabelSource('selected');
+                else setLabelSource('all');
+                switchTab('labels');
+            });
 
-            function renderLabelsPreview() {
-                const scope = printScopeSelect.value;
-                const targetRecords = (scope === 'selected')
-                    ? records.filter(r => selectedIds.has(r.id))
-                    : records.slice();
+            sourceSelectedBtn.addEventListener('click', function () { setLabelSource('selected'); });
+            sourceAllBtn.addEventListener('click', function () { setLabelSource('all'); });
+            labelPresetSelect.addEventListener('change', renderLabels);
+            toggleCutLinesCheck.addEventListener('change', renderLabels);
+            toggleHeaderCheck.addEventListener('change', renderLabels);
+
+            function buildLabelCardHtml(item, showCutLines, showHeader) {
+                return (
+                    '<div class="label-cut-box' + (showCutLines ? ' with-cutline' : '') + '">' +
+                        '<div class="gov-label">' +
+                            (showHeader ? '<div class="gov-header-strip">OFFICIAL FILE REGISTER LABEL</div>' : '') +
+                            '<table class="gov-table">' +
+                                '<tbody>' +
+                                    '<tr class="gov-row-fileno">' +
+                                        '<td class="gov-key">File No :</td>' +
+                                        '<td class="gov-val-fileno">' + escapeHtml(item.fileNumber) + '</td>' +
+                                    '</tr>' +
+                                    '<tr>' +
+                                        '<td class="gov-key">Section :</td>' +
+                                        '<td class="gov-val-section">' + escapeHtml(item.section) + '</td>' +
+                                    '</tr>' +
+                                    '<tr>' +
+                                        '<td class="gov-key">Subject :</td>' +
+                                        '<td class="gov-val-subject">' + escapeHtml(item.subject) + '</td>' +
+                                    '</tr>' +
+                                '</tbody>' +
+                            '</table>' +
+                        '</div>' +
+                    '</div>'
+                );
+            }
+
+            function renderLabels() {
+                const target = labelSource === 'selected'
+                    ? records.filter(function (r) { return selectedIds.has(r.id); })
+                    : records;
+
+                if (target.length === 0) {
+                    printSummaryText.textContent = labelSource === 'selected'
+                        ? 'No files selected. Switch to "All Files in Register" or select rows in the Register.'
+                        : 'No records available to print.';
+                    labelPreviewContainer.innerHTML = '';
+                    printArea.innerHTML = '';
+                    return;
+                }
 
                 const preset = labelPresetSelect.value;
-                const [cols, rows] = preset.split('x').map(Number);
-                const perPage = cols * rows;
-                const scale = parseInt(labelFontSize.value, 10) / 100;
-                labelFontSizeVal.textContent = `${labelFontSize.value}%`;
-
                 const showCutLines = toggleCutLinesCheck.checked;
                 const showHeader = toggleHeaderCheck.checked;
 
-                const totalPages = Math.max(1, Math.ceil(targetRecords.length / perPage));
-                if (targetRecords.length === 0) {
-                    printSummaryText.textContent = scope === 'selected'
-                        ? 'No entries selected. Select checkboxes in the File Register or switch to "All Entries".'
-                // Scale font sizes appropriately for each grid preset
-                const baseFilePt = cols === 1 && rows === 1 ? 26 : cols === 1 ? 16 : rows === 6 ? 9.5 : 10.5;
-                const baseSecPt  = cols === 1 && rows === 1 ? 20 : cols === 1 ? 12 : rows === 6 ? 8.5 : 9.5;
-                const baseSubPt  = cols === 1 && rows === 1 ? 18 : cols === 1 ? 11 : rows === 6 ? 8 : 9;
-                const baseHdrPt  = cols === 1 && rows === 1 ? 15 : cols === 1 ? 9 : rows === 6 ? 6.5 : 7.2;
+                let cols = 1, perPage = 9, presetClass = '';
+                if (preset === 'auto') { cols = 1; perPage = 9; presetClass = ''; }
+                else if (preset === '1x8') { cols = 1; perPage = 8; presetClass = ''; }
+                else if (preset === '1x6') { cols = 1; perPage = 6; presetClass = 'preset-1x6'; }
+                else if (preset === '1x10') { cols = 1; perPage = 10; presetClass = 'preset-1x10'; }
+                else if (preset === '2x5') { cols = 2; perPage = 10; presetClass = 'preset-2col'; }
+                else if (preset === '2x6') { cols = 2; perPage = 12; presetClass = 'preset-2col'; }
 
-                const fileFontSize = (baseFilePt * scale).toFixed(1) + 'pt';
-                const secFontSize  = (baseSecPt * scale).toFixed(1) + 'pt';
-                const subFontSize  = (baseSubPt * scale).toFixed(1) + 'pt';
-                const hdrFontSize  = (baseHdrPt * scale).toFixed(1) + 'pt';
+                const totalPages = Math.ceil(target.length / perPage);
+                printSummaryText.textContent =
+                    'Ready: ' + target.length + ' label(s) across ' + totalPages + ' A4 NovaJet 01 sheet(s) (210 \u00d7 288 mm).';
 
-                let pagesHtml = '';
+                let sheetsHtml = '';
                 for (let p = 0; p < totalPages; p++) {
-                    const pageItems = targetRecords.slice(p * perPage, (p + 1) * perPage);
-
-                    const cellsHtml = pageItems.map(item => {
-                        return `
-                            <div class="sticky-label-cell ${showCutLines ? 'with-cutline' : ''}">
-                                <div class="gov-label-card label-card">
-                                    ${showHeader ? `
-                                        <div class="gov-label-header" style="font-size: ${hdrFontSize};">
-                                            MIC ARTS &amp; SCIENCE COLLEGE, ATHANIKKAL
-                                        </div>
-                                    ` : ''}
-                                    <table class="gov-label-table">
-                                        <tbody>
-                                            <tr class="gov-label-row-highlight">
-                                                <td class="gov-label-key" style="font-size: ${secFontSize};">File No :</td>
-                                                <td class="gov-label-val font-bold" style="font-size: ${fileFontSize};">${escapeHtml(item.fileNumber)}</td>
-                                            </tr>
-                                            <tr>
-                                                <td class="gov-label-key" style="font-size: ${secFontSize};">Section :</td>
-                                                <td class="gov-label-val font-bold" style="font-size: ${secFontSize};">
-                                                    ${escapeHtml(item.section)}
-                                                    ${showSectionBadge ? `<span class="ml-2 font-sans text-[6.5pt] font-bold uppercase tracking-wider px-1.5 py-0.5 bg-slate-100 text-slate-800 border border-slate-400 rounded-sm">SECTION</span>` : ''}
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td class="gov-label-key" style="font-size: ${secFontSize};">Subject :</td>
-                                                <td class="gov-label-val" style="font-size: ${subFontSize};">${escapeHtml(item.subject)}</td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        `;
-                    }).join('');
-
-                    pagesHtml += `
-                        <div class="novajet-sheet-wrapper">
-                            <div id="labelSheet" class="novajet-grid label-sheet" style="--cols: ${cols}; grid-template-columns: repeat(${cols}, 1fr);">
-                                ${cellsHtml}
-                            </div>
-                        </div>
-                    `;
+                    const slice = target.slice(p * perPage, (p + 1) * perPage);
+                    let cardsHtml = '';
+                    for (let i = 0; i < slice.length; i++) {
+                        cardsHtml += buildLabelCardHtml(slice[i], showCutLines, showHeader);
+                    }
+                    sheetsHtml +=
+                        '<div class="label-sheet ' + presetClass + '">' +
+                            '<div class="label-grid' + (cols === 2 ? ' cols-2' : '') + '">' +
+                                cardsHtml +
+                            '</div>' +
+                        '</div>';
                 }
 
-                a4PreviewContainer.innerHTML = pagesHtml;
-                printOnlyContainer.innerHTML = pagesHtml;
+                labelPreviewContainer.innerHTML = sheetsHtml;
+                printArea.innerHTML = sheetsHtml;
             }
 
-            [labelPresetSelect, printScopeSelect, labelFontSize, toggleCutLinesCheck, toggleHeaderCheck].forEach(el => {
-                el.addEventListener('input', renderLabelsPreview);
-                el.addEventListener('change', renderLabelsPreview);
-            });
-
-            printNowBtn.addEventListener('click', () => {
-                const scope = printScopeSelect.value;
-                const count = scope === 'selected' ? selectedIds.size : records.length;
-                if (count === 0) {
-                    showToast('No labels to print.', 'error');
+            printNowBtn.addEventListener('click', function () {
+                renderLabels();
+                if (!printArea.innerHTML.trim()) {
+                    showToast('No labels available to print.', 'error');
                     return;
                 }
-                renderLabelsPreview();
                 window.print();
             });
 
-            // Initialize
+            // ==================== INITIALIZE ====================
             loadRecords();
             serialNumberEl.value = getNextSerialNumber();
             updateLivePreview();
             renderTable();
-            lucide.createIcons();
-        })();
+        });
     </script>
 </body>
 </html>
