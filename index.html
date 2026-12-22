@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MICASC File Register &amp; Label Generator</title>
+    <title>MICASC File Register &amp; Sticky Label Generator</title>
     <!-- Deferred SheetJS for real Excel (.xlsx) Import & Export without blocking page load -->
-    <script defer src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <style>
-        /* ==================== RESET & BASE TOKENS ==================== */
+        /* ==================== DESIGN TOKENS & LIVE LABEL VARIABLES ==================== */
         :root {
             --navy-950: #0b1220;
             --navy-900: #0f172a;
@@ -37,12 +37,12 @@
             --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
             --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.14);
 
-            /* Live Label Typography & Spacing Variables (Preview + Print) */
+            /* Live Typography & Spacing Variables (Synced to Screen Preview + A4 Print) */
             --lbl-fileno-size: 17pt;
             --lbl-key-size: 11pt;
             --lbl-subject-size: 11pt;
-            --lbl-pad-y: 4px;
-            --lbl-gap: 2.5mm;
+            --lbl-pad-y: 2.5px;
+            --lbl-gap: 2mm;
         }
 
         *, *::before, *::after {
@@ -65,15 +65,11 @@
             flex-direction: column;
         }
 
-        .font-official {
-            font-family: "Cambria", Georgia, "Times New Roman", serif;
-        }
-
         .hidden {
             display: none !important;
         }
 
-        /* ==================== TOP HEADER & NAV ==================== */
+        /* ==================== TOP HEADER & NAVIGATION ==================== */
         .app-header {
             background: var(--navy-900);
             color: #ffffff;
@@ -115,7 +111,7 @@
 
         .brand h1 {
             margin: 0;
-            font-size: 1.1rem;
+            font-size: 1.08rem;
             font-weight: 700;
             letter-spacing: -0.01em;
             line-height: 1.2;
@@ -174,7 +170,7 @@
             border-radius: 999px;
         }
 
-        /* ==================== MAIN CONTAINER ==================== */
+        /* ==================== MAIN CONTAINER & CARDS ==================== */
         .app-main {
             flex: 1 0 auto;
             width: 100%;
@@ -617,8 +613,6 @@
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 16px;
-            padding-top: 14px;
-            border-top: 1px solid var(--slate-100);
             align-items: start;
         }
 
@@ -773,22 +767,24 @@
             padding-bottom: 24px;
         }
 
-        .label-sheet {
+        #printSheet {
             width: 210mm;
             min-height: 297mm;
             background: #ffffff;
             padding: 4.5mm 4mm;
-            margin: 0 auto 22px auto;
+            margin: 0 auto;
             box-shadow: var(--shadow-lg);
             border: 1px solid var(--slate-200);
             box-sizing: border-box;
         }
 
-        .label-sheet.stretch-sheet {
+        #printSheet.stretch-mode {
             height: 297mm;
+            display: flex;
+            flex-direction: column;
         }
 
-        .label-grid {
+        #labelGrid {
             width: 100%;
             display: grid;
             grid-template-columns: 1fr;
@@ -796,49 +792,60 @@
             align-content: start;
         }
 
-        .label-grid.cols-2 {
+        #labelGrid.cols-2 {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
-        .label-grid.stretch-page {
+        #labelGrid.stretch-grid {
+            flex: 1 1 auto;
             height: 100%;
             align-content: stretch;
             grid-auto-rows: 1fr;
         }
 
-        .label-cut-box {
+        .label-wrapper {
             width: 100%;
-            padding: 1.2mm;
+            padding: 1mm;
             background: #ffffff;
             box-sizing: border-box;
             break-inside: avoid;
             page-break-inside: avoid;
         }
 
-        .label-grid.stretch-page .label-cut-box {
+        #labelGrid.stretch-grid .label-wrapper {
             display: flex;
             flex-direction: column;
             height: 100%;
         }
 
-        .label-cut-box.with-cutline {
+        .label-wrapper.with-cutline {
             border: 1px dashed #64748b;
         }
 
-        /* Government-Office Double-Border 3-Row Label */
+        /* Government-Office Crisp Double-Border 3-Row Label */
         .gov-label {
             width: 100%;
-            border: 1.8px solid #000000;
-            outline: 0.6px solid #000000;
-            outline-offset: -3.5px;
-            padding: 3.5px;
+            border: 1.5px solid #000000;
+            padding: 2px;
             background: #ffffff;
             font-family: "Cambria", Georgia, "Times New Roman", serif;
             color: #000000;
             box-sizing: border-box;
         }
 
-        .label-grid.stretch-page .gov-label {
+        #labelGrid.stretch-grid .gov-label {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .gov-label-inner {
+            width: 100%;
+            border: 1px solid #000000;
+            box-sizing: border-box;
+        }
+
+        #labelGrid.stretch-grid .gov-label-inner {
             flex: 1 1 auto;
             display: flex;
             flex-direction: column;
@@ -853,7 +860,7 @@
             letter-spacing: 0.08em;
             text-transform: uppercase;
             padding: 3px 6px;
-            border-bottom: 1.5px solid #000000;
+            border-bottom: 1.2px solid #000000;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
@@ -866,7 +873,7 @@
             color: #000000;
         }
 
-        .label-grid.stretch-page .gov-table {
+        #labelGrid.stretch-grid .gov-table {
             height: 100%;
         }
 
@@ -884,14 +891,14 @@
         }
 
         .gov-row-fileno td {
-            background-color: #e8edf5;
+            background-color: #e8eef5;
             border-bottom: 1.5px solid #000000;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
 
         .gov-key {
-            width: 28mm;
+            width: 26mm;
             font-weight: 700;
             font-size: var(--lbl-key-size);
             color: #000000;
@@ -902,24 +909,24 @@
             font-size: var(--lbl-fileno-size);
             font-weight: 700;
             color: #000000;
-            line-height: 1.18;
+            line-height: 1.15;
         }
 
         .gov-val-section {
             font-size: var(--lbl-key-size);
             font-weight: 700;
             color: #000000;
-            line-height: 1.18;
+            line-height: 1.15;
         }
 
         .gov-val-subject {
             font-size: var(--lbl-subject-size);
             font-weight: 400;
             color: #000000;
-            line-height: 1.24;
+            line-height: 1.22;
         }
 
-        .cols-2 .gov-key {
+        #labelGrid.cols-2 .gov-key {
             width: 20mm;
         }
 
@@ -1048,6 +1055,7 @@
             html, body {
                 width: 100% !important;
                 max-width: none !important;
+                min-width: 0 !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 background: #ffffff !important;
@@ -1055,59 +1063,52 @@
                 print-color-adjust: exact !important;
             }
 
-            header, nav, footer, .no-print, .toast-container, .modal-backdrop {
+            header, nav, footer, .no-print, #registerTab, .studio-card, .toast-container, .modal-backdrop {
                 display: none !important;
             }
 
-            #printArea {
+            .app-main, .preview-stage, #printTab {
                 display: block !important;
                 width: 100% !important;
                 max-width: none !important;
+                min-width: 0 !important;
                 margin: 0 !important;
                 padding: 0 !important;
+                overflow: visible !important;
                 background: #ffffff !important;
-                transform: none !important;
             }
 
-            #printArea .label-sheet {
+            #printSheet,
+            #labelGrid,
+            .label-wrapper,
+            .gov-label,
+            .gov-label-inner,
+            .gov-table {
                 width: 100% !important;
                 max-width: none !important;
-                min-height: 0 !important;
+                min-width: 0 !important;
                 margin: 0 !important;
-                padding: 0 !important;
-                border: none !important;
                 box-shadow: none !important;
-                transform: none !important;
-                page-break-after: always;
-                break-after: page;
-            }
-
-            #printArea .label-sheet.stretch-sheet {
-                height: 288mm !important;
-            }
-
-            #printArea .label-sheet:last-child {
-                page-break-after: auto;
-                break-after: auto;
-            }
-
-            #printArea .label-grid,
-            #printArea .label-cut-box,
-            #printArea .gov-label {
-                width: 100% !important;
-                max-width: none !important;
-                margin-left: 0 !important;
-                margin-right: 0 !important;
-                box-shadow: none !important;
+                border-radius: 0 !important;
                 box-sizing: border-box !important;
             }
 
-            #printArea .label-cut-box {
+            #printSheet {
+                min-height: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+            }
+
+            #printSheet.stretch-mode {
+                height: 288mm !important;
+            }
+
+            .label-wrapper {
                 break-inside: avoid !important;
                 page-break-inside: avoid !important;
             }
 
-            #printArea .label-cut-box.with-cutline {
+            .label-wrapper.with-cutline {
                 border: 0.75pt dashed #64748b !important;
             }
         }
@@ -1125,7 +1126,7 @@
                     </svg>
                 </div>
                 <div>
-                    <h1>MICASC File Register &amp; Label Generator</h1>
+                    <h1>MICASC File Register &amp; Sticky Label Generator</h1>
                     <p>Official File Numbering, Excel Register &amp; NovaJet 01 (210&times;288mm) Label Studio</p>
                 </div>
             </div>
@@ -1135,24 +1136,24 @@
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="4" x2="9" y2="20"/>
                     </svg>
-                    <span>Register &amp; Generator</span>
+                    <span>File Register</span>
                 </button>
-                <button type="button" id="tabLabelsBtn" class="nav-tab">
+                <button type="button" id="tabPrintBtn" class="nav-tab">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
                     </svg>
-                    <span>Print Labels</span>
+                    <span>Print Labels (NovaJet 210&times;288mm)</span>
                     <span id="navSelectedBadge" class="badge-count">0</span>
                 </button>
             </nav>
         </div>
     </header>
 
-    <!-- ==================== MAIN CONTENT (Hidden on Print) ==================== -->
-    <main class="app-main no-print">
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="app-main">
 
-        <!-- ==================== TAB 1: REGISTER & GENERATOR ==================== -->
-        <div id="registerView">
+        <!-- ==================== TAB 1: FILE REGISTER ==================== -->
+        <div id="registerTab">
 
             <!-- Generator Form Card -->
             <section class="card">
@@ -1183,26 +1184,26 @@
 
                         <div class="form-grid-4">
                             <div class="field-group">
-                                <label for="collegeCode" class="field-label">College / Office Code <span class="req">*</span></label>
+                                <label for="collegeCode" class="field-label">College Code <span class="req">*</span></label>
                                 <input type="text" id="collegeCode" class="input input-upper" value="MICASC" placeholder="e.g., MICASC" autocomplete="off">
-                                <span id="errCollegeCode" class="inline-error">Please enter a college/office code.</span>
+                                <span id="errCollegeCode" class="inline-error">College code is required.</span>
                             </div>
 
                             <div class="field-group">
                                 <label for="serialNumber" class="field-label">5-Digit Serial No. <span class="req">*</span></label>
                                 <input type="text" id="serialNumber" class="input input-mono" value="10001" placeholder="e.g., 10006" autocomplete="off">
-                                <span id="errSerialNumber" class="inline-error">Please enter a serial number.</span>
+                                <span id="errSerialNumber" class="inline-error">Serial number is required.</span>
                             </div>
 
                             <div class="field-group">
                                 <label for="sectionSelect" class="field-label">Section <span class="req">*</span></label>
                                 <select id="sectionSelect" class="select">
-                                    <option value="A1">A1</option>
-                                    <option value="A2">A2</option>
-                                    <option value="A3">A3</option>
                                     <option value="S1" selected>S1</option>
                                     <option value="S2">S2</option>
                                     <option value="S3">S3</option>
+                                    <option value="A1">A1</option>
+                                    <option value="A2">A2</option>
+                                    <option value="A3">A3</option>
                                     <option value="B1">B1</option>
                                     <option value="C1">C1</option>
                                     <option value="CUSTOM">Custom...</option>
@@ -1214,7 +1215,7 @@
                             <div class="field-group">
                                 <label for="fileYear" class="field-label">Year <span class="req">*</span></label>
                                 <input type="text" id="fileYear" class="input" value="2026" placeholder="e.g., 2026" autocomplete="off">
-                                <span id="errFileYear" class="inline-error">Please enter a year.</span>
+                                <span id="errFileYear" class="inline-error">Year is required.</span>
                             </div>
                         </div>
 
@@ -1233,7 +1234,7 @@
                         </div>
 
                         <div class="form-footer">
-                            <p class="format-hint">Format: <code>CODE/SERIAL/SECTION/SHORT_TITLE/YEAR</code></p>
+                            <p class="format-hint">Format: <code>COLLEGE_CODE/SERIAL/SECTION/SHORT_TITLE/YEAR</code></p>
                             <div class="btn-row">
                                 <button type="button" id="cancelEditBtn" class="btn btn-secondary hidden">Cancel Edit</button>
                                 <button type="button" id="clearFormBtn" class="btn btn-secondary">Clear Form</button>
@@ -1322,8 +1323,8 @@
         </div>
 
         <!-- ==================== TAB 2: PRINT LABELS STUDIO ==================== -->
-        <div id="labelsView" class="hidden">
-            <section class="card">
+        <div id="printTab" class="hidden">
+            <section class="card studio-card no-print">
                 <div class="card-header">
                     <div>
                         <h2 class="card-title">NovaJet 01 (210 &times; 288 mm) Sticky Label Print Studio</h2>
@@ -1345,11 +1346,11 @@
                 <div class="card-body">
                     <div class="studio-controls">
                         <div class="field-group">
-                            <label for="labelPresetSelect" class="field-label">Layout Mode</label>
-                            <select id="labelPresetSelect" class="select">
-                                <option value="1col-auto" selected>1 Column Full-Width Stacked (Auto Max per A4 Sheet)</option>
+                            <label for="layoutModeSelect" class="field-label">Layout Mode</label>
+                            <select id="layoutModeSelect" class="select">
+                                <option value="1col-auto" selected>1 Column Full-Width Stacked (Max per A4)</option>
                                 <option value="1col-stretch">1 Column Full-Height Stretch (Fill Page)</option>
-                                <option value="2col-grid">2 Columns Side-by-Side Grid</option>
+                                <option value="2col-grid">2 Columns Grid</option>
                             </select>
 
                             <div style="margin-top:12px;">
@@ -1369,7 +1370,7 @@
                             </label>
                             <label class="check-label">
                                 <input type="checkbox" id="toggleHeaderCheck" class="checkbox">
-                                <span>Show Optional College Header Strip</span>
+                                <span>Show College Header</span>
                             </label>
                         </div>
 
@@ -1379,12 +1380,13 @@
                         </div>
                     </div>
 
-                    <!-- Live Font Size & Spacing Adjustment Controls -->
+                    <!-- Live Font Size & Spacing Controls -->
                     <div class="adjust-panel">
                         <div class="adjust-header">
                             <span class="adjust-title">Live Font Size &amp; Spacing Controls (Preview + Print)</span>
                             <button type="button" id="resetSizesBtn" class="btn btn-secondary btn-sm">Reset Sizes</button>
                         </div>
+
                         <div class="adjust-grid">
                             <div class="slider-control">
                                 <div class="slider-top">
@@ -1425,11 +1427,11 @@
                             <div class="slider-control">
                                 <div class="slider-top">
                                     <span>Gap Between Labels</span>
-                                    <span id="readoutGap" class="slider-readout">2.5mm</span>
+                                    <span id="readoutGap" class="slider-readout">2mm</span>
                                 </div>
                                 <div class="slider-row">
                                     <button type="button" class="step-btn" data-target="sliderGap" data-step="-0.5" aria-label="Decrease label gap">&minus;</button>
-                                    <input type="range" id="sliderGap" class="range-input" min="1" max="6" step="0.5" value="2.5">
+                                    <input type="range" id="sliderGap" class="range-input" min="1" max="6" step="0.5" value="2">
                                     <button type="button" class="step-btn" data-target="sliderGap" data-step="0.5" aria-label="Increase label gap">+</button>
                                 </div>
                             </div>
@@ -1438,29 +1440,28 @@
                         <div style="margin-top:12px; display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
                             <span class="field-label" style="margin:0;">Vertical Padding:</span>
                             <div class="radio-pill-group" style="max-width:300px;">
-                                <button type="button" class="radio-pill pad-pill" data-pad="2.5px">Tight</button>
-                                <button type="button" class="radio-pill pad-pill active" data-pad="4px">Normal</button>
-                                <button type="button" class="radio-pill pad-pill" data-pad="7px">Spacious</button>
+                                <button type="button" class="radio-pill pad-pill active" data-pad="2.5px">Tight</button>
+                                <button type="button" class="radio-pill pad-pill" data-pad="4.5px">Normal</button>
+                                <button type="button" class="radio-pill pad-pill" data-pad="7.5px">Spacious</button>
                             </div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- Live A4 Preview Stage -->
+            <!-- Live A4 Sheet Preview & Print Container -->
             <div class="preview-stage">
-                <div id="labelPreviewContainer"></div>
+                <div id="printSheet">
+                    <div id="labelGrid"></div>
+                </div>
             </div>
         </div>
     </main>
 
-    <!-- ==================== PRINT-ONLY A4 CONTAINER ==================== -->
-    <div id="printArea" class="hidden"></div>
-
     <!-- ==================== FOOTER (Hidden on Print) ==================== -->
     <footer class="app-footer no-print">
         <div class="footer-inner">
-            <span>File Register &amp; Label Generator</span>
+            <span>MICASC File Register &amp; Sticky Label Generator</span>
             <span>
                 Designed &amp; Developed by
                 <a href="https://in.linkedin.com/in/javidkarathodi" target="_blank" rel="noopener noreferrer" class="footer-link">Javid Karathodi</a>
@@ -1485,9 +1486,9 @@
         document.addEventListener('DOMContentLoaded', function () {
             'use strict';
 
-            const STORAGE_KEY = 'file_register_app_v5';
+            var STORAGE_KEY = 'micasc_file_register_v6';
 
-            const SAMPLE_RECORDS = [
+            var SAMPLE_RECORDS = [
                 {
                     id: 'sample-1',
                     slNo: 1,
@@ -1525,86 +1526,85 @@
                 }
             ];
 
-            // State
-            let records = [];
-            let selectedIds = new Set();
-            let activeTab = 'register';
-            let labelSource = 'all'; // 'selected' | 'all'
+            // Application State
+            var records = [];
+            var selectedIds = new Set();
+            var labelSource = 'all'; // 'all' | 'selected'
 
             // Cached DOM References
-            const tabRegisterBtn = document.getElementById('tabRegisterBtn');
-            const tabLabelsBtn = document.getElementById('tabLabelsBtn');
-            const registerView = document.getElementById('registerView');
-            const labelsView = document.getElementById('labelsView');
-            const navSelectedBadge = document.getElementById('navSelectedBadge');
+            var tabRegisterBtn = document.getElementById('tabRegisterBtn');
+            var tabPrintBtn = document.getElementById('tabPrintBtn');
+            var registerTab = document.getElementById('registerTab');
+            var printTab = document.getElementById('printTab');
+            var navSelectedBadge = document.getElementById('navSelectedBadge');
 
-            const formHeading = document.getElementById('formHeading');
-            const fileEntryForm = document.getElementById('fileEntryForm');
-            const editingIdEl = document.getElementById('editingId');
-            const collegeCodeEl = document.getElementById('collegeCode');
-            const serialNumberEl = document.getElementById('serialNumber');
-            const sectionSelectEl = document.getElementById('sectionSelect');
-            const customSectionEl = document.getElementById('customSection');
-            const fileYearEl = document.getElementById('fileYear');
-            const shortTitleEl = document.getElementById('shortTitle');
-            const fullSubjectEl = document.getElementById('fullSubject');
-            const livePreviewText = document.getElementById('livePreviewText');
-            const copyPreviewBtn = document.getElementById('copyPreviewBtn');
-            const clearFormBtn = document.getElementById('clearFormBtn');
-            const cancelEditBtn = document.getElementById('cancelEditBtn');
-            const submitBtnText = document.getElementById('submitBtnText');
+            var formHeading = document.getElementById('formHeading');
+            var fileEntryForm = document.getElementById('fileEntryForm');
+            var editingIdEl = document.getElementById('editingId');
+            var collegeCodeEl = document.getElementById('collegeCode');
+            var serialNumberEl = document.getElementById('serialNumber');
+            var sectionSelectEl = document.getElementById('sectionSelect');
+            var customSectionEl = document.getElementById('customSection');
+            var fileYearEl = document.getElementById('fileYear');
+            var shortTitleEl = document.getElementById('shortTitle');
+            var fullSubjectEl = document.getElementById('fullSubject');
+            var livePreviewText = document.getElementById('livePreviewText');
+            var copyPreviewBtn = document.getElementById('copyPreviewBtn');
+            var clearFormBtn = document.getElementById('clearFormBtn');
+            var cancelEditBtn = document.getElementById('cancelEditBtn');
+            var submitBtnText = document.getElementById('submitBtnText');
 
-            const errCollegeCode = document.getElementById('errCollegeCode');
-            const errSerialNumber = document.getElementById('errSerialNumber');
-            const errSection = document.getElementById('errSection');
-            const errFileYear = document.getElementById('errFileYear');
-            const errShortTitle = document.getElementById('errShortTitle');
-            const errFullSubject = document.getElementById('errFullSubject');
+            var errCollegeCode = document.getElementById('errCollegeCode');
+            var errSerialNumber = document.getElementById('errSerialNumber');
+            var errSection = document.getElementById('errSection');
+            var errFileYear = document.getElementById('errFileYear');
+            var errShortTitle = document.getElementById('errShortTitle');
+            var errFullSubject = document.getElementById('errFullSubject');
 
-            const searchInput = document.getElementById('searchInput');
-            const sectionFilter = document.getElementById('sectionFilter');
-            const importExcelInput = document.getElementById('importExcelInput');
-            const importExcelBtn = document.getElementById('importExcelBtn');
-            const exportExcelBtn = document.getElementById('exportExcelBtn');
-            const printSelectedBtn = document.getElementById('printSelectedBtn');
-            const printSelectedBtnText = document.getElementById('printSelectedBtnText');
-            const selectAllBtn = document.getElementById('selectAllBtn');
-            const deselectAllBtn = document.getElementById('deselectAllBtn');
-            const masterCheckbox = document.getElementById('masterCheckbox');
-            const registerTableBody = document.getElementById('registerTableBody');
-            const emptyState = document.getElementById('emptyState');
-            const tableShowingText = document.getElementById('tableShowingText');
+            var searchInput = document.getElementById('searchInput');
+            var sectionFilter = document.getElementById('sectionFilter');
+            var importExcelInput = document.getElementById('importExcelInput');
+            var importExcelBtn = document.getElementById('importExcelBtn');
+            var exportExcelBtn = document.getElementById('exportExcelBtn');
+            var printSelectedBtn = document.getElementById('printSelectedBtn');
+            var printSelectedBtnText = document.getElementById('printSelectedBtnText');
+            var selectAllBtn = document.getElementById('selectAllBtn');
+            var deselectAllBtn = document.getElementById('deselectAllBtn');
+            var masterCheckbox = document.getElementById('masterCheckbox');
+            var registerTableBody = document.getElementById('registerTableBody');
+            var emptyState = document.getElementById('emptyState');
+            var tableShowingText = document.getElementById('tableShowingText');
 
-            const backToRegisterBtn = document.getElementById('backToRegisterBtn');
-            const printNowBtn = document.getElementById('printNowBtn');
-            const labelPresetSelect = document.getElementById('labelPresetSelect');
-            const sourceSelectedBtn = document.getElementById('sourceSelectedBtn');
-            const sourceAllBtn = document.getElementById('sourceAllBtn');
-            const toggleCutLinesCheck = document.getElementById('toggleCutLinesCheck');
-            const toggleHeaderCheck = document.getElementById('toggleHeaderCheck');
-            const printSummaryText = document.getElementById('printSummaryText');
-            const labelPreviewContainer = document.getElementById('labelPreviewContainer');
-            const printArea = document.getElementById('printArea');
+            var backToRegisterBtn = document.getElementById('backToRegisterBtn');
+            var printNowBtn = document.getElementById('printNowBtn');
+            var layoutModeSelect = document.getElementById('layoutModeSelect');
+            var sourceSelectedBtn = document.getElementById('sourceSelectedBtn');
+            var sourceAllBtn = document.getElementById('sourceAllBtn');
+            var toggleCutLinesCheck = document.getElementById('toggleCutLinesCheck');
+            var toggleHeaderCheck = document.getElementById('toggleHeaderCheck');
+            var printSummaryText = document.getElementById('printSummaryText');
+            var printSheet = document.getElementById('printSheet');
+            var labelGrid = document.getElementById('labelGrid');
 
-            const sliderFileNo = document.getElementById('sliderFileNo');
-            const sliderKey = document.getElementById('sliderKey');
-            const sliderSubject = document.getElementById('sliderSubject');
-            const sliderGap = document.getElementById('sliderGap');
-            const readoutFileNo = document.getElementById('readoutFileNo');
-            const readoutKey = document.getElementById('readoutKey');
-            const readoutSubject = document.getElementById('readoutSubject');
-            const readoutGap = document.getElementById('readoutGap');
-            const resetSizesBtn = document.getElementById('resetSizesBtn');
-            const padPills = document.querySelectorAll('.pad-pill');
-            const stepBtns = document.querySelectorAll('.step-btn');
+            var sliderFileNo = document.getElementById('sliderFileNo');
+            var sliderKey = document.getElementById('sliderKey');
+            var sliderSubject = document.getElementById('sliderSubject');
+            var sliderGap = document.getElementById('sliderGap');
+            var readoutFileNo = document.getElementById('readoutFileNo');
+            var readoutKey = document.getElementById('readoutKey');
+            var readoutSubject = document.getElementById('readoutSubject');
+            var readoutGap = document.getElementById('readoutGap');
+            var resetSizesBtn = document.getElementById('resetSizesBtn');
+            var padPills = document.querySelectorAll('.pad-pill');
+            var stepBtns = document.querySelectorAll('.step-btn');
 
-            const appModal = document.getElementById('appModal');
-            const modalTitle = document.getElementById('modalTitle');
-            const modalMessage = document.getElementById('modalMessage');
-            const modalActions = document.getElementById('modalActions');
-            const toastContainer = document.getElementById('toastContainer');
+            var appModal = document.getElementById('appModal');
+            var modalTitle = document.getElementById('modalTitle');
+            var modalMessage = document.getElementById('modalMessage');
+            var modalActions = document.getElementById('modalActions');
+            var toastContainer = document.getElementById('toastContainer');
 
-            // ==================== HELPERS ====================
+            // ==================== UTILITY HELPERS ====================
             function escapeHtml(str) {
                 return String(str == null ? '' : str)
                     .replace(/&/g, '&amp;')
@@ -1615,4 +1615,904 @@
             }
 
             function showToast(message, type) {
-// ... existing code ... -->
+                var toast = document.createElement('div');
+                toast.className = 'toast ' + (type || 'info');
+                toast.textContent = message;
+                toastContainer.appendChild(toast);
+                setTimeout(function () {
+                    if (toast.parentNode) {
+                        toast.parentNode.removeChild(toast);
+                    }
+                }, 2800);
+            }
+
+            function copyText(text) {
+                var ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('Copied: ' + text, 'success');
+                } catch (err) {
+                    showToast('Unable to copy text.', 'error');
+                }
+                document.body.removeChild(ta);
+            }
+
+            function openModal(title, message, buttons) {
+                modalTitle.textContent = title;
+                modalMessage.textContent = message;
+                modalActions.innerHTML = '';
+                buttons.forEach(function (cfg) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'btn ' + (cfg.className || 'btn-secondary');
+                    btn.textContent = cfg.label;
+                    btn.addEventListener('click', function () {
+                        closeModal();
+                        if (typeof cfg.onClick === 'function') {
+                            cfg.onClick();
+                        }
+                    });
+                    modalActions.appendChild(btn);
+                });
+                appModal.classList.remove('hidden');
+            }
+
+            function closeModal() {
+                appModal.classList.add('hidden');
+            }
+
+            appModal.addEventListener('click', function (e) {
+                if (e.target === appModal) {
+                    closeModal();
+                }
+            });
+
+            // ==================== STORAGE & SERIAL HELPERS ====================
+            function loadRecords() {
+                try {
+                    var raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        var parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            records = parsed;
+                            renumberRecords();
+                            return;
+                        }
+                    }
+                } catch (err) {
+                    // Ignore storage read errors in restricted environments
+                }
+                records = SAMPLE_RECORDS.map(function (r) {
+                    return Object.assign({}, r);
+                });
+                saveRecords();
+            }
+
+            function saveRecords() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+                } catch (err) {
+                    // Ignore storage write errors (e.g. private mode / quota)
+                }
+            }
+
+            function renumberRecords() {
+                records.forEach(function (rec, idx) {
+                    rec.slNo = idx + 1;
+                });
+            }
+
+            function getNextSerialNumber() {
+                var maxSerial = 10000;
+                records.forEach(function (rec) {
+                    var parts = String(rec.fileNumber || '').split('/');
+                    if (parts.length >= 2) {
+                        var num = parseInt(parts[1], 10);
+                        if (!isNaN(num) && num > maxSerial) {
+                            maxSerial = num;
+                        }
+                    }
+                });
+                return String(maxSerial + 1).padStart(5, '0');
+            }
+
+            function getActiveSection() {
+                if (sectionSelectEl.value === 'CUSTOM') {
+                    return customSectionEl.value.trim();
+                }
+                return sectionSelectEl.value;
+            }
+
+            function buildFileNumber(usePlaceholder) {
+                var code = collegeCodeEl.value.trim().toUpperCase() || 'MICASC';
+                var serial = serialNumberEl.value.trim() || getNextSerialNumber();
+                var sec = getActiveSection() || 'S1';
+                var topic = shortTitleEl.value.trim() || (usePlaceholder ? 'Short Title' : '');
+                var year = fileYearEl.value.trim() || '2026';
+                return code + '/' + serial + '/' + sec + '/' + topic + '/' + year;
+            }
+
+            function updateLivePreview() {
+                livePreviewText.textContent = buildFileNumber(true);
+            }
+
+            // ==================== FORM VALIDATION & SUBMISSION ====================
+            function clearValidationErrors() {
+                [
+                    [collegeCodeEl, errCollegeCode],
+                    [serialNumberEl, errSerialNumber],
+                    [customSectionEl, errSection],
+                    [fileYearEl, errFileYear],
+                    [shortTitleEl, errShortTitle],
+                    [fullSubjectEl, errFullSubject]
+                ].forEach(function (pair) {
+                    pair[0].classList.remove('is-invalid');
+                    pair[1].classList.remove('visible');
+                });
+            }
+
+            function setFieldInvalid(inputEl, errEl) {
+                inputEl.classList.add('is-invalid');
+                errEl.classList.add('visible');
+            }
+
+            function resetFormToNew() {
+                editingIdEl.value = '';
+                clearValidationErrors();
+                shortTitleEl.value = '';
+                fullSubjectEl.value = '';
+                serialNumberEl.value = getNextSerialNumber();
+                submitBtnText.textContent = 'Add to Register';
+                cancelEditBtn.classList.add('hidden');
+                formHeading.querySelector('span').textContent = 'Generate New File Number';
+                updateLivePreview();
+            }
+
+            function startEditRecord(id) {
+                var rec = records.find(function (r) { return r.id === id; });
+                if (!rec) return;
+
+                clearValidationErrors();
+                editingIdEl.value = rec.id;
+
+                var parts = String(rec.fileNumber || '').split('/');
+                if (parts.length >= 5) {
+                    collegeCodeEl.value = parts[0];
+                    serialNumberEl.value = parts[1];
+                    fileYearEl.value = parts[parts.length - 1];
+                    shortTitleEl.value = parts.slice(3, parts.length - 1).join('/');
+                } else {
+                    shortTitleEl.value = '';
+                }
+
+                var sec = rec.section || 'S1';
+                var hasOption = Array.from(sectionSelectEl.options).some(function (opt) {
+                    return opt.value === sec && opt.value !== 'CUSTOM';
+                });
+                if (hasOption) {
+                    sectionSelectEl.value = sec;
+                    customSectionEl.classList.add('hidden');
+                    customSectionEl.value = '';
+                } else {
+                    sectionSelectEl.value = 'CUSTOM';
+                    customSectionEl.classList.remove('hidden');
+                    customSectionEl.value = sec;
+                }
+
+                fullSubjectEl.value = rec.subject || '';
+                submitBtnText.textContent = 'Save Changes';
+                cancelEditBtn.classList.remove('hidden');
+                formHeading.querySelector('span').textContent = 'Edit File Record (Sl. No ' + rec.slNo + ')';
+                updateLivePreview();
+                shortTitleEl.focus();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            fileEntryForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                clearValidationErrors();
+
+                var valid = true;
+                var firstInvalid = null;
+
+                var code = collegeCodeEl.value.trim().toUpperCase();
+                var serial = serialNumberEl.value.trim();
+                var section = getActiveSection();
+                var year = fileYearEl.value.trim();
+                var shortTitle = shortTitleEl.value.trim();
+                var fullSubject = fullSubjectEl.value.trim();
+
+                if (!code) {
+                    setFieldInvalid(collegeCodeEl, errCollegeCode);
+                    if (!firstInvalid) firstInvalid = collegeCodeEl;
+                    valid = false;
+                }
+                if (!serial) {
+                    setFieldInvalid(serialNumberEl, errSerialNumber);
+                    if (!firstInvalid) firstInvalid = serialNumberEl;
+                    valid = false;
+                }
+                if (sectionSelectEl.value === 'CUSTOM' && !section) {
+                    setFieldInvalid(customSectionEl, errSection);
+                    if (!firstInvalid) firstInvalid = customSectionEl;
+                    valid = false;
+                }
+                if (!year) {
+                    setFieldInvalid(fileYearEl, errFileYear);
+                    if (!firstInvalid) firstInvalid = fileYearEl;
+                    valid = false;
+                }
+                if (!shortTitle) {
+                    setFieldInvalid(shortTitleEl, errShortTitle);
+                    if (!firstInvalid) firstInvalid = shortTitleEl;
+                    valid = false;
+                }
+                if (!fullSubject) {
+                    setFieldInvalid(fullSubjectEl, errFullSubject);
+                    if (!firstInvalid) firstInvalid = fullSubjectEl;
+                    valid = false;
+                }
+
+                if (!valid) {
+                    if (firstInvalid) firstInvalid.focus();
+                    showToast('Please fill in all required fields.', 'error');
+                    return;
+                }
+
+                var finalFileNumber = code + '/' + serial + '/' + section + '/' + shortTitle + '/' + year;
+                var editId = editingIdEl.value;
+
+                if (editId) {
+                    var idx = records.findIndex(function (r) { return r.id === editId; });
+                    if (idx !== -1) {
+                        records[idx].fileNumber = finalFileNumber;
+                        records[idx].section = section;
+                        records[idx].subject = fullSubject;
+                        saveRecords();
+                        refreshAllViews();
+                        resetFormToNew();
+                        showToast('Updated: ' + finalFileNumber, 'success');
+                        shortTitleEl.focus();
+                        return;
+                    }
+                }
+
+                var newRecord = {
+                    id: 'rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                    slNo: records.length + 1,
+                    fileNumber: finalFileNumber,
+                    section: section,
+                    subject: fullSubject
+                };
+
+                records.push(newRecord);
+                renumberRecords();
+                saveRecords();
+                refreshAllViews();
+                resetFormToNew();
+                showToast('Added: ' + finalFileNumber, 'success');
+                shortTitleEl.focus();
+            });
+
+            // Live preview & instant error clearing on input
+            [collegeCodeEl, serialNumberEl, fileYearEl, shortTitleEl, fullSubjectEl, customSectionEl].forEach(function (el) {
+                el.addEventListener('input', function () {
+                    el.classList.remove('is-invalid');
+                    updateLivePreview();
+                });
+            });
+
+            sectionSelectEl.addEventListener('change', function () {
+                if (sectionSelectEl.value === 'CUSTOM') {
+                    customSectionEl.classList.remove('hidden');
+                    customSectionEl.focus();
+                } else {
+                    customSectionEl.classList.add('hidden');
+                    customSectionEl.classList.remove('is-invalid');
+                    errSection.classList.remove('visible');
+                }
+                updateLivePreview();
+            });
+
+            copyPreviewBtn.addEventListener('click', function () {
+                copyText(livePreviewText.textContent);
+            });
+
+            clearFormBtn.addEventListener('click', function () {
+                resetFormToNew();
+                shortTitleEl.focus();
+            });
+
+            cancelEditBtn.addEventListener('click', function () {
+                resetFormToNew();
+            });
+
+            // ==================== REGISTER TABLE RENDERING ====================
+            function getFilteredRecords() {
+                var q = searchInput.value.trim().toLowerCase();
+                var sec = sectionFilter.value;
+                return records.filter(function (rec) {
+                    var matchSec = (sec === 'ALL') || (rec.section === sec);
+                    if (!matchSec) return false;
+                    if (!q) return true;
+                    return (
+                        String(rec.fileNumber).toLowerCase().indexOf(q) !== -1 ||
+                        String(rec.section).toLowerCase().indexOf(q) !== -1 ||
+                        String(rec.subject).toLowerCase().indexOf(q) !== -1 ||
+                        String(rec.slNo).indexOf(q) !== -1
+                    );
+                });
+            }
+
+            function populateSectionFilter() {
+                var current = sectionFilter.value;
+                var unique = [];
+                records.forEach(function (rec) {
+                    if (rec.section && unique.indexOf(rec.section) === -1) {
+                        unique.push(rec.section);
+                    }
+                });
+                unique.sort();
+                sectionFilter.innerHTML = '<option value="ALL">All Sections</option>';
+                unique.forEach(function (sec) {
+                    var opt = document.createElement('option');
+                    opt.value = sec;
+                    opt.textContent = sec;
+                    sectionFilter.appendChild(opt);
+                });
+                if (unique.indexOf(current) !== -1) {
+                    sectionFilter.value = current;
+                }
+            }
+
+            function updateSelectionBadges() {
+                var count = selectedIds.size;
+                navSelectedBadge.textContent = String(count);
+                printSelectedBtnText.textContent = 'Print Selected Labels (' + count + ')';
+            }
+
+            function renderTable() {
+                var filtered = getFilteredRecords();
+                tableShowingText.textContent = 'Showing ' + filtered.length + ' of ' + records.length + ' records';
+
+                if (filtered.length === 0) {
+                    registerTableBody.innerHTML = '';
+                    emptyState.classList.remove('hidden');
+                    masterCheckbox.checked = false;
+                    updateSelectionBadges();
+                    return;
+                }
+
+                emptyState.classList.add('hidden');
+                var html = '';
+                var allVisibleSelected = true;
+
+                filtered.forEach(function (rec) {
+                    var checked = selectedIds.has(rec.id);
+                    if (!checked) allVisibleSelected = false;
+
+                    html += '<tr>' +
+                        '<td class="td-center">' +
+                            '<input type="checkbox" class="checkbox row-check" data-id="' + escapeHtml(rec.id) + '"' + (checked ? ' checked' : '') + '>' +
+                        '</td>' +
+                        '<td class="td-center">' + escapeHtml(rec.slNo) + '</td>' +
+                        '<td class="td-fileno">' + escapeHtml(rec.fileNumber) + '</td>' +
+                        '<td class="td-section">' + escapeHtml(rec.section) + '</td>' +
+                        '<td class="td-subject">' + escapeHtml(rec.subject) + '</td>' +
+                        '<td>' +
+                            '<button type="button" class="icon-btn copy" data-action="copy" data-id="' + escapeHtml(rec.id) + '" title="Copy File Number">' +
+                                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
+                            '</button>' +
+                            '<button type="button" class="icon-btn edit" data-action="edit" data-id="' + escapeHtml(rec.id) + '" title="Edit Record">' +
+                                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
+                            '</button>' +
+                            '<button type="button" class="icon-btn del" data-action="delete" data-id="' + escapeHtml(rec.id) + '" title="Delete Record">' +
+                                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>' +
+                            '</button>' +
+                        '</td>' +
+                    '</tr>';
+                });
+
+                registerTableBody.innerHTML = html;
+                masterCheckbox.checked = allVisibleSelected;
+                updateSelectionBadges();
+            }
+
+            // Event delegation for table checkboxes & row actions
+            registerTableBody.addEventListener('change', function (e) {
+                if (e.target.classList.contains('row-check')) {
+                    var id = e.target.getAttribute('data-id');
+                    if (e.target.checked) {
+                        selectedIds.add(id);
+                    } else {
+                        selectedIds.delete(id);
+                    }
+                    updateSelectionBadges();
+                    var visible = getFilteredRecords();
+                    masterCheckbox.checked = visible.length > 0 && visible.every(function (r) { return selectedIds.has(r.id); });
+                    renderLabels();
+                }
+            });
+
+            registerTableBody.addEventListener('click', function (e) {
+                var btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                var action = btn.getAttribute('data-action');
+                var id = btn.getAttribute('data-id');
+                var rec = records.find(function (r) { return r.id === id; });
+                if (!rec) return;
+
+                if (action === 'copy') {
+                    copyText(rec.fileNumber);
+                } else if (action === 'edit') {
+                    startEditRecord(id);
+                } else if (action === 'delete') {
+                    openModal(
+                        'Delete File Record?',
+                        'Are you sure you want to delete "' + rec.fileNumber + '"? This action cannot be undone.',
+                        [
+                            { label: 'Cancel', className: 'btn-secondary' },
+                            {
+                                label: 'Delete',
+                                className: 'btn-danger',
+                                onClick: function () {
+                                    records = records.filter(function (r) { return r.id !== id; });
+                                    selectedIds.delete(id);
+                                    renumberRecords();
+                                    saveRecords();
+                                    if (editingIdEl.value === id) {
+                                        resetFormToNew();
+                                    } else if (!editingIdEl.value) {
+                                        serialNumberEl.value = getNextSerialNumber();
+                                        updateLivePreview();
+                                    }
+                                    refreshAllViews();
+                                    showToast('Record deleted.', 'info');
+                                }
+                            }
+                        ]
+                    );
+                }
+            });
+
+            masterCheckbox.addEventListener('change', function () {
+                var visible = getFilteredRecords();
+                if (masterCheckbox.checked) {
+                    visible.forEach(function (r) { selectedIds.add(r.id); });
+                } else {
+                    visible.forEach(function (r) { selectedIds.delete(r.id); });
+                }
+                renderTable();
+                renderLabels();
+            });
+
+            selectAllBtn.addEventListener('click', function () {
+                getFilteredRecords().forEach(function (r) { selectedIds.add(r.id); });
+                renderTable();
+                renderLabels();
+            });
+
+            deselectAllBtn.addEventListener('click', function () {
+                selectedIds.clear();
+                renderTable();
+                renderLabels();
+            });
+
+            searchInput.addEventListener('input', renderTable);
+            sectionFilter.addEventListener('change', renderTable);
+
+            // ==================== EXCEL (.XLSX / .CSV) EXPORT & IMPORT ====================
+            function downloadCsvFallback() {
+                var lines = ['"Sl. No","File Number","Section","Subject"'];
+                records.forEach(function (r) {
+                    var row = [r.slNo, r.fileNumber, r.section, r.subject].map(function (val) {
+                        return '"' + String(val == null ? '' : val).replace(/"/g, '""') + '"';
+                    });
+                    lines.push(row.join(','));
+                });
+                var blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = 'MICASC_File_Register_' + new Date().toISOString().slice(0, 10) + '.csv';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Downloaded CSV register (offline fallback).', 'success');
+            }
+
+            exportExcelBtn.addEventListener('click', function () {
+                if (records.length === 0) {
+                    showToast('No records available to export.', 'error');
+                    return;
+                }
+                if (typeof window.XLSX === 'undefined') {
+                    downloadCsvFallback();
+                    return;
+                }
+                try {
+                    var rows = records.map(function (r) {
+                        return {
+                            'Sl. No': r.slNo,
+                            'File Number': r.fileNumber,
+                            'Section': r.section,
+                            'Subject': r.subject
+                        };
+                    });
+                    var ws = window.XLSX.utils.json_to_sheet(rows);
+                    ws['!cols'] = [
+                        { wch: 8 },
+                        { wch: 38 },
+                        { wch: 10 },
+                        { wch: 62 }
+                    ];
+                    var wb = window.XLSX.utils.book_new();
+                    window.XLSX.utils.book_append_sheet(wb, ws, 'File Register');
+                    var filename = 'MICASC_File_Register_' + new Date().toISOString().slice(0, 10) + '.xlsx';
+                    window.XLSX.writeFile(wb, filename);
+                    showToast('Excel file downloaded: ' + filename, 'success');
+                } catch (err) {
+                    downloadCsvFallback();
+                }
+            });
+
+            importExcelBtn.addEventListener('click', function () {
+                importExcelInput.value = '';
+                importExcelInput.click();
+            });
+
+            function parseCsvRows(text) {
+                var rows = [];
+                var current = [];
+                var field = '';
+                var inQuotes = false;
+                for (var i = 0; i < text.length; i++) {
+                    var ch = text[i];
+                    var next = text[i + 1];
+                    if (inQuotes) {
+                        if (ch === '"' && next === '"') {
+                            field += '"';
+                            i++;
+                        } else if (ch === '"') {
+                            inQuotes = false;
+                        } else {
+                            field += ch;
+                        }
+                    } else {
+                        if (ch === '"') {
+                            inQuotes = true;
+                        } else if (ch === ',') {
+                            current.push(field.trim());
+                            field = '';
+                        } else if (ch === '\r' || ch === '\n') {
+                            if (ch === '\r' && next === '\n') i++;
+                            current.push(field.trim());
+                            if (current.some(function (c) { return c !== ''; })) {
+                                rows.push(current);
+                            }
+                            current = [];
+                            field = '';
+                        } else {
+                            field += ch;
+                        }
+                    }
+                }
+                if (field.length > 0 || current.length > 0) {
+                    current.push(field.trim());
+                    if (current.some(function (c) { return c !== ''; })) {
+                        rows.push(current);
+                    }
+                }
+                return rows;
+            }
+
+            function normalizeImportedRows(rawRows) {
+                var imported = [];
+                rawRows.forEach(function (row, idx) {
+                    var fn = '';
+                    var sec = '';
+                    var sub = '';
+
+                    if (Array.isArray(row)) {
+                        if (idx === 0 && String(row[1] || row[0] || '').toLowerCase().indexOf('file') !== -1) {
+                            return; // skip header row
+                        }
+                        if (row.length >= 4) {
+                            fn = String(row[1] || '').trim();
+                            sec = String(row[2] || '').trim();
+                            sub = String(row[3] || '').trim();
+                        } else if (row.length === 3) {
+                            fn = String(row[0] || '').trim();
+                            sec = String(row[1] || '').trim();
+                            sub = String(row[2] || '').trim();
+                        }
+                    } else if (row && typeof row === 'object') {
+                        var keys = Object.keys(row);
+                        keys.forEach(function (k) {
+                            var lk = k.toLowerCase().trim();
+                            if (lk.indexOf('file') !== -1) fn = String(row[k] || '').trim();
+                            else if (lk.indexOf('sec') !== -1) sec = String(row[k] || '').trim();
+                            else if (lk.indexOf('sub') !== -1) sub = String(row[k] || '').trim();
+                        });
+                    }
+
+                    if (fn) {
+                        if (!sec) {
+                            var parts = fn.split('/');
+                            sec = parts.length >= 3 ? parts[2] : 'S1';
+                        }
+                        imported.push({
+                            id: 'imp-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 6),
+                            slNo: 0,
+                            fileNumber: fn,
+                            section: sec,
+                            subject: sub || '-'
+                        });
+                    }
+                });
+                return imported;
+            }
+
+            function applyImportedRecords(imported) {
+                if (imported.length === 0) {
+                    showToast('No valid file records found in the uploaded file.', 'error');
+                    return;
+                }
+                openModal(
+                    'Import ' + imported.length + ' Records',
+                    'Would you like to append these records to your current register or replace the existing register?',
+                    [
+                        { label: 'Cancel', className: 'btn-secondary' },
+                        {
+                            label: 'Append',
+                            className: 'btn-primary',
+                            onClick: function () {
+                                records = records.concat(imported);
+                                renumberRecords();
+                                saveRecords();
+                                serialNumberEl.value = getNextSerialNumber();
+                                updateLivePreview();
+                                refreshAllViews();
+                                showToast('Appended ' + imported.length + ' records.', 'success');
+                            }
+                        },
+                        {
+                            label: 'Replace All',
+                            className: 'btn-danger',
+                            onClick: function () {
+                                records = imported;
+                                selectedIds.clear();
+                                renumberRecords();
+                                saveRecords();
+                                serialNumberEl.value = getNextSerialNumber();
+                                updateLivePreview();
+                                refreshAllViews();
+                                showToast('Replaced register with ' + imported.length + ' records.', 'success');
+                            }
+                        }
+                    ]
+                );
+            }
+
+            importExcelInput.addEventListener('change', function (e) {
+                var file = e.target.files && e.target.files[0];
+                if (!file) return;
+
+                var isCsv = /\.csv$/i.test(file.name);
+                var reader = new FileReader();
+
+                if (isCsv && typeof window.XLSX === 'undefined') {
+                    reader.onload = function (ev) {
+                        var rows = parseCsvRows(String(ev.target.result || ''));
+                        applyImportedRecords(normalizeImportedRows(rows));
+                    };
+                    reader.readAsText(file);
+                    return;
+                }
+
+                if (typeof window.XLSX === 'undefined') {
+                    showToast('Excel library is still loading. Please try again in a moment or upload a CSV file.', 'error');
+                    return;
+                }
+
+                reader.onload = function (ev) {
+                    try {
+                        var data = new Uint8Array(ev.target.result);
+                        var wb = window.XLSX.read(data, { type: 'array' });
+                        var firstSheet = wb.Sheets[wb.SheetNames[0]];
+                        var jsonRows = window.XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+                        applyImportedRecords(normalizeImportedRows(jsonRows));
+                    } catch (err) {
+                        showToast('Failed to read Excel file. Please check the file format.', 'error');
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            });
+
+            // ==================== PRINT LABELS STUDIO ====================
+            function getLabelsToRender() {
+                if (labelSource === 'selected') {
+                    return records.filter(function (r) { return selectedIds.has(r.id); });
+                }
+                return records.slice();
+            }
+
+            function renderLabels() {
+                var list = getLabelsToRender();
+                var mode = layoutModeSelect.value;
+                var showCutLines = toggleCutLinesCheck.checked;
+                var showHeader = toggleHeaderCheck.checked;
+
+                printSheet.classList.toggle('stretch-mode', mode === '1col-stretch');
+                labelGrid.classList.toggle('cols-2', mode === '2col-grid');
+                labelGrid.classList.toggle('stretch-grid', mode === '1col-stretch');
+
+                printSummaryText.textContent =
+                    'Showing ' + list.length + ' label' + (list.length === 1 ? '' : 's') +
+                    ' \u2022 NovaJet 01 (210 \u00d7 288 mm) Full-Width A4 Print Area.';
+
+                if (list.length === 0) {
+                    labelGrid.innerHTML =
+                        '<div class="empty-state" style="grid-column: 1 / -1;">' +
+                            '<strong>No labels selected</strong>' +
+                            '<span>Select files in the File Register or switch Label Source to "All Files in Register".</span>' +
+                        '</div>';
+                    return;
+                }
+
+                var html = '';
+                list.forEach(function (rec) {
+                    html +=
+                        '<div class="label-wrapper' + (showCutLines ? ' with-cutline' : '') + '">' +
+                            '<div class="gov-label">' +
+                                '<div class="gov-label-inner">' +
+                                    (showHeader ? '<div class="gov-header-strip">MIC ARTS &amp; SCIENCE COLLEGE, ATHANIKKAL</div>' : '') +
+                                    '<table class="gov-table">' +
+                                        '<tbody>' +
+                                            '<tr class="gov-row-fileno">' +
+                                                '<td class="gov-key">File No :</td>' +
+                                                '<td class="gov-val-fileno">' + escapeHtml(rec.fileNumber) + '</td>' +
+                                            '</tr>' +
+                                            '<tr>' +
+                                                '<td class="gov-key">Section :</td>' +
+                                                '<td class="gov-val-section">' + escapeHtml(rec.section) + '</td>' +
+                                            '</tr>' +
+                                            '<tr>' +
+                                                '<td class="gov-key">Subject :</td>' +
+                                                '<td class="gov-val-subject">' + escapeHtml(rec.subject) + '</td>' +
+                                            '</tr>' +
+                                        '</tbody>' +
+                                    '</table>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>';
+                });
+
+                labelGrid.innerHTML = html;
+            }
+
+            // Live Typography & Spacing Controls
+            function applyLabelVariables() {
+                var root = document.documentElement.style;
+                root.setProperty('--lbl-fileno-size', sliderFileNo.value + 'pt');
+                root.setProperty('--lbl-key-size', sliderKey.value + 'pt');
+                root.setProperty('--lbl-subject-size', sliderSubject.value + 'pt');
+                root.setProperty('--lbl-gap', sliderGap.value + 'mm');
+
+                readoutFileNo.textContent = sliderFileNo.value + 'pt';
+                readoutKey.textContent = sliderKey.value + 'pt';
+                readoutSubject.textContent = sliderSubject.value + 'pt';
+                readoutGap.textContent = sliderGap.value + 'mm';
+            }
+
+            [sliderFileNo, sliderKey, sliderSubject, sliderGap].forEach(function (slider) {
+                slider.addEventListener('input', applyLabelVariables);
+            });
+
+            stepBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var target = document.getElementById(btn.getAttribute('data-target'));
+                    if (!target) return;
+                    var step = parseFloat(btn.getAttribute('data-step'));
+                    var min = parseFloat(target.min);
+                    var max = parseFloat(target.max);
+                    var next = Math.min(max, Math.max(min, parseFloat(target.value) + step));
+                    target.value = String(next);
+                    applyLabelVariables();
+                });
+            });
+
+            padPills.forEach(function (pill) {
+                pill.addEventListener('click', function () {
+                    padPills.forEach(function (p) { p.classList.remove('active'); });
+                    pill.classList.add('active');
+                    document.documentElement.style.setProperty('--lbl-pad-y', pill.getAttribute('data-pad'));
+                });
+            });
+
+            resetSizesBtn.addEventListener('click', function () {
+                sliderFileNo.value = '17';
+                sliderKey.value = '11';
+                sliderSubject.value = '11';
+                sliderGap.value = '2';
+                applyLabelVariables();
+                padPills.forEach(function (p) {
+                    p.classList.toggle('active', p.getAttribute('data-pad') === '2.5px');
+                });
+                document.documentElement.style.setProperty('--lbl-pad-y', '2.5px');
+                showToast('Label font sizes and spacing reset to defaults.', 'info');
+            });
+
+            layoutModeSelect.addEventListener('change', renderLabels);
+            toggleCutLinesCheck.addEventListener('change', renderLabels);
+            toggleHeaderCheck.addEventListener('change', renderLabels);
+
+            function setLabelSource(src) {
+                labelSource = src;
+                sourceSelectedBtn.classList.toggle('active', src === 'selected');
+                sourceAllBtn.classList.toggle('active', src === 'all');
+                renderLabels();
+            }
+
+            sourceSelectedBtn.addEventListener('click', function () { setLabelSource('selected'); });
+            sourceAllBtn.addEventListener('click', function () { setLabelSource('all'); });
+
+            // ==================== TAB NAVIGATION & PRINT ====================
+            function switchTab(tabName) {
+                if (tabName === 'print') {
+                    registerTab.classList.add('hidden');
+                    printTab.classList.remove('hidden');
+                    tabRegisterBtn.classList.remove('active');
+                    tabPrintBtn.classList.add('active');
+                    renderLabels();
+                } else {
+                    printTab.classList.add('hidden');
+                    registerTab.classList.remove('hidden');
+                    tabPrintBtn.classList.remove('active');
+                    tabRegisterBtn.classList.add('active');
+                }
+            }
+
+            tabRegisterBtn.addEventListener('click', function () { switchTab('register'); });
+            tabPrintBtn.addEventListener('click', function () { switchTab('print'); });
+            backToRegisterBtn.addEventListener('click', function () { switchTab('register'); });
+
+            printSelectedBtn.addEventListener('click', function () {
+                if (selectedIds.size > 0) {
+                    setLabelSource('selected');
+                } else {
+                    setLabelSource('all');
+                }
+                switchTab('print');
+            });
+
+            printNowBtn.addEventListener('click', function () {
+                if (getLabelsToRender().length === 0) {
+                    showToast('No labels to print. Select files or choose "All Files in Register".', 'error');
+                    return;
+                }
+                window.print();
+            });
+
+            // ==================== MASTER REFRESH & INIT ====================
+            function refreshAllViews() {
+                populateSectionFilter();
+                renderTable();
+                renderLabels();
+            }
+
+            loadRecords();
+            serialNumberEl.value = getNextSerialNumber();
+            updateLivePreview();
+            applyLabelVariables();
+            refreshAllViews();
+        });
+    </script>
+</body>
+</html>
